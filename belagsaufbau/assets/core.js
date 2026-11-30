@@ -47,7 +47,7 @@ const Sup={
  demo:false,sb:null,
  async init(){
   if(!window.supabase){await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';s.onload=ok;s.onerror=()=>no(new Error('Supabase konnte nicht geladen werden.'));document.head.appendChild(s)})}
-  Sup.sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true}});
+  Sup.sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,lock:async(n,t,fn)=>await fn()}});
  },
  err(e){const m=(e&&e.message)||String(e);
   if(/Klassencode/i.test(m))return new Error('Klassencode falsch.');
@@ -85,8 +85,8 @@ const Sup={
 /* ---------------- Öffentliche API ---------------- */
 const B=DEMO?Local:Sup;
 const LA={demo:DEMO,esc,norm,$,store,resizeImage,uuid,user:null,prog:{},
- async init(){try{await B.init()}catch(e){LA.fatal=e;return null}try{LA.user=await B.session()}catch(e){LA.user=null}
-  if(LA.user){try{LA.prog=await B.progressMine(LA.user.id)}catch(e){LA.prog={}}}return LA.user},
+ async init(){try{await B.init()}catch(e){LA.fatal=e;return null}const TO=ms=>new Promise((_,rj)=>setTimeout(()=>rj(new Error('Zeitüberschreitung')),ms));try{LA.user=await Promise.race([B.session(),TO(9000)])}catch(e){LA.user=null}
+  if(LA.user){try{LA.prog=await Promise.race([B.progressMine(LA.user.id),TO(9000)])}catch(e){LA.prog={}}}return LA.user},
  /* Anmeldung erzwingen (Overlay) */
  requireLogin(){return new Promise(async res=>{
   await LA.init();if(LA.user)return res(LA.user);
