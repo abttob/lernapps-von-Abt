@@ -429,8 +429,8 @@ function vTree(p,isHebel){
   MAPS.push(upd);upd();
   if(TEST&&!shown){shown=true;isHebel?taskHebel(p):taskTree(p)}
 }
-function resultHtml(a,p){const d=a.data||{};let h="";
-  if(d.r){h+=`<p>Bestimmt: <b>${esc(d.de)}</b> · <i>${esc(d.la)}</i></p>`;h+=d.r.map(x=>`<div>${x[1]?"✅":"❌"} ${esc(x[0])}</div>`).join("")}
+function resultHtml(a,p){const d=a.data||{};let h="";if(d.nb)h+=`<div class="fb info">🚫 Als nicht bestimmbar gemeldet: ${esc(d.kommentar)}</div>`;
+  if(d.r&&!d.nb){h+=`<p>Bestimmt: <b>${esc(d.de)}</b> · <i>${esc(d.la)}</i></p>`;h+=d.r.map(x=>`<div>${x[1]?"✅":"❌"} ${esc(x[0])}</div>`).join("")}
   if(p&&p.tree&&!p.bonus)h+=`<p class="small">Richtige Lösung: ${esc(p.tree.de[0])} · <i>${esc(p.tree.la)}</i></p>`;
   if(a.status==="prüfen")h+=`<p class="small">Ein Teil wird noch von der Lehrperson bewertet.</p>`;return h}
 function taskTree(p){
@@ -439,8 +439,13 @@ function taskTree(p){
    <label>Deutscher Name</label><input class="fld" id="de" autocomplete="off"><label>Lateinischer Name</label><input class="fld" id="la" autocomplete="off" placeholder="Gattung + Art">
    ${photoField("ph1","📷 Foto: Knospen oder Zweig in Nahaufnahme")}${photoField("ph2","📷 Foto: der ganze Baum mit eurer Gruppe davor")}</div>
    ${p.bonus?"":`<div class="card"><h2>2 · Der Nachbar</h2>${hasNb?`<p>Bestimmt den <b>nächsten Baum einer anderen Art</b> (höchstens 25 m entfernt).</p><label>Deutsch</label><input class="fld" id="nde"><label>Lateinisch</label><input class="fld" id="nla">`:`<p>Wie viele Bäume dieser Art stehen hier direkt zusammen (weniger als 10 m Abstand)?</p><input class="fld" id="cnt" type="number" inputmode="numeric">`}</div>`}
-   <button class="btn primary" id="go">Posten abgeben (nur 1 Versuch)</button><div id="fb"></div>`;
-  bindPhoto("ph1");bindPhoto("ph2");
+   <button class="btn primary" id="go">Posten abgeben (nur 1 Versuch)</button>
+   <div class="card"><button class="btn inline" id="nb">🚫 Baum nicht bestimmbar?</button><div id="nbx" class="hidden"><p class="small">Nur wenn der Baum wirklich fehlt oder nicht zugänglich ist. Der Posten zählt als erledigt, gibt aber keine Punkte.</p><label>Warum?</label><textarea class="fld" id="nbt"></textarea>${photoField("nbph","📷 Foto vom Standort (freiwillig)")}<button class="btn" id="nbgo">Melden und weiter</button></div></div><div id="fb"></div>`;
+  bindPhoto("ph1");bindPhoto("ph2");bindPhoto("nbph");
+  $("nb").onclick=()=>$("nbx").classList.toggle("hidden");
+  $("nbgo").onclick=async()=>{const k=$("nbt").value.trim();if(k.length<5){toast("Bitte kurz begründen.");return}if(!confirm("Baum als nicht bestimmbar melden? Es gibt keine Punkte."))return;$("nbgo").disabled=true;
+    try{let u=null;if($("nbph").files[0])u=await photo($("nbph").files[0],"Posten "+p.id+" nicht bestimmbar");
+      await save(p.id,{nb:true,kommentar:k,fotos:u?[u]:[],baum:t.nr,r:[["Nicht bestimmbar gemeldet: "+k,false]]},0,true);vTree(p,false)}catch(e){alert(e.message);$("nbgo").disabled=false}};
   $("go").onclick=async()=>{const de=$("de").value.trim(),la=$("la").value.trim();
     if(!de||!la){toast("Bitte deutschen und lateinischen Namen eingeben.");return}
     if(!$("ph1").files[0]||!$("ph2").files[0]){toast("Bitte beide Fotos machen.");return}
@@ -479,10 +484,11 @@ function taskHebel(p){
 
 /* ---------- Unterwegs bestimmen ---------- */
 const WALK=(window.EXK_WALK||[]).map(x=>({nr:x[0],lat:x[1],lon:x[2],la:x[3],de:x[4]}));
-const walkDone=()=>ANS.filter(a=>a.post&&a.post.startsWith("u_"));
+const walkAll=()=>ANS.filter(a=>a.post&&a.post.startsWith("u_"));
+const walkDone=()=>walkAll().filter(a=>!(a.data&&a.data.nb));
 const NEAR=22;
 function vWalk(){
-  const dn=walkDone();const doneSet=new Set(dn.map(a=>a.post.slice(2)));const wp=dn.reduce((s,a)=>s+a.auto_pts,0);
+  const dn=walkDone();const doneSet=new Set(walkAll().map(a=>a.post.slice(2)));const wp=dn.reduce((s,a)=>s+a.auto_pts,0);
   V.innerHTML=head("🔎 Unterwegs bestimmen",`Auf dem ganzen Weg stehen Bäume aus dem Baumkataster. Geht hin, bestimmt sie (deutsch + lateinisch) und holt Punkte: <b>bis 3 Punkte pro Baum</b>. Ziel: <b>mindestens 20 Bäume</b> und dazu alle Posten.`)+`
    <div class="card"><b>Bestimmt: ${dn.length} von mindestens 20 Bäumen ${dn.length>=20?"✅":""} · ${wp} Punkte</b><div class="map" id="mp"></div><p class="small">Grau = noch offen, grün = von euch bestimmt, blau = ihr. Ein Baum öffnet sich, wenn ihr höchstens ${NEAR} m entfernt seid.</p></div>
    <div id="wf"></div><h3>Nächste Bäume</h3><div id="wl"><p class="small">GPS sucht …</p></div>`;
@@ -504,7 +510,12 @@ function vWalk(){
     $("wf").innerHTML=`<div class="card" style="border:2px solid var(--blue)"><h2>🌳 Baum ${esc(t.nr)}</h2><p class="small">Der rote Kreis auf der Karte zeigt den Baum. Stehen mehrere Bäume dort, nehmt den, der am nächsten beim Kreis steht. Schaut Rinde, Knospen, Wuchs und Früchte an.</p>
       <label>Deutscher Name</label><input class="fld" id="wde" autocomplete="off"><label>Lateinischer Name (Gattung + Art)</label><input class="fld" id="wla" autocomplete="off">
       ${photoField("wph","📷 Foto (freiwillig, z. B. Knospen)")}
-      <button class="btn primary" id="wgo">Prüfen (1 Versuch)</button><div id="wfb"></div></div>`;
+      <button class="btn primary" id="wgo">Prüfen (1 Versuch)</button>
+      <button class="btn inline" id="wnb" style="margin-top:8px">🚫 Baum nicht bestimmbar?</button><div id="wnbx" class="hidden"><label>Warum könnt ihr ihn nicht bestimmen? (z. B. gefällt, nicht auffindbar, Baustelle)</label><textarea class="fld" id="wnbt"></textarea><button class="btn" id="wnbgo">Melden (gibt keine Punkte)</button></div><div id="wfb"></div></div>`;
+    $("wnb").onclick=()=>$("wnbx").classList.toggle("hidden");
+    $("wnbgo").onclick=async()=>{const k=$("wnbt").value.trim();if(k.length<5){toast("Bitte kurz begründen.");return}$("wnbgo").disabled=true;
+      try{await save("u_"+t.nr,{nb:true,kommentar:k,baum:t.nr,loesung_la:t.la,loesung_de:t.de[0],lat:t.lat,lon:t.lon},0,true);doneSet.add(t.nr);
+        $("wf").innerHTML=`<div class="card"><div class="fb info">Gemeldet: nicht bestimmbar (0 Punkte). Die Lehrperson sieht euren Kommentar.<br>Es wäre gewesen: <b>${esc(t.de[0])}</b> · <i>${esc(t.la)}</i></div></div>`;draw()}catch(e){alert(e.message);$("wnbgo").disabled=false}};
     bindPhoto("wph");$("wf").scrollIntoView({behavior:"smooth"});
     $("wgo").onclick=async()=>{const de=$("wde").value.trim(),la=$("wla").value.trim();if(!de&&!la){toast("Bitte mindestens einen Namen eingeben.");return}
       $("wgo").disabled=true;
@@ -601,7 +612,7 @@ async function teacher(){
   $("app").querySelector(".wrap")||0;document.querySelector(".wrap").classList.add("wide");
   V.innerHTML=`<h1>🧑‍🏫 Exkursion Basel · Lehrperson</h1><p class="sub">${esc(D.datum)} · <a href="?lernende=1&test=1">Als Testgruppe ausprobieren</a> · <a href="#" id="exp">⬇️ Daten exportieren</a></p>
    <div id="tHelp"></div>
-   <div class="grid2"><div class="card"><h2>🗺️ Live-Karte</h2><div class="map big" id="tmap"></div><p class="small">Linie = gelaufene Route, Punkt = letzter Standort. Aktualisiert alle 20 Sekunden.</p></div>
+   <div class="grid2"><div class="card"><h2>🗺️ Live-Karte</h2><div class="map big" id="tmap"></div><p class="small">Jede Gruppe hat ihre Farbe: Linie = gelaufene Route, grosser Punkt = letzter Standort, Kreis mit Nummer = Bäume der Gruppe (1–3 Posten, ★ Bonus; ausgefüllt = erledigt). Kleine Punkte = Unterwegs-Bäume (grau offen, farbig = bestimmt). Gruppen rechts oben ein- und ausblenden. Aktualisiert alle 20 Sekunden.</p></div>
    <div><div class="card"><h2>👥 Gruppen</h2><div id="tGr"></div></div><div class="card"><h2>🏆 Punkte</h2><div id="tRank"></div></div></div></div>
    <div class="card"><h2>✍️ Zu bewerten</h2><div class="tabs" id="rvTabs"><button data-f="open" class="on">Offen</button><button data-f="all">Alle</button></div><div id="tRv"></div></div>
    <div class="card"><h2>🌿 Arten-Jagd Wolfgottesacker</h2><div id="tCl"></div></div>
@@ -611,13 +622,30 @@ async function teacher(){
   tMap=L.map("tmap").setView([47.553,7.592],14);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(tMap);tLayers=L.layerGroup().addTo(tMap);
   const pins=[[D.bg.lat,D.bg.lon,"Botanischer Garten"],[D.hebel.lat,D.hebel.lon,"Hebelplatz"],[D.wolf.center[0],D.wolf.center[1],"Wolfgottesacker"]];
   pins.forEach(p=>L.marker([p[0],p[1]]).addTo(tMap).bindTooltip(p[2]));
-  Object.entries(D.trees).forEach(([g,t])=>["A","B","C","E"].forEach(k=>L.circleMarker([t[k].lat,t[k].lon],{radius:5,color:GCOL[g],weight:2,fillOpacity:.2}).addTo(tMap).bindTooltip(D.groups[g]+" · "+k+": "+t[k].la)));
+  /* pro Gruppe eine eigene Ebene: Route + Bäume, ein- und ausblendbar */
+  const GL={},GT={};const ctl={};
+  Object.keys(D.groups).concat(["T"]).forEach(g=>{GL[g]=L.layerGroup().addTo(tMap);GT[g]=L.layerGroup().addTo(GL[g]);
+    ctl[`<span style="display:inline-block;width:22px;height:5px;background:${GCOL[g]};vertical-align:middle;margin-right:4px"></span>${esc(D.groups[g]||"Testgruppe")}`]=GL[g]});
+  const WL=L.layerGroup().addTo(tMap);ctl["⚪ Unterwegs-Bäume (Kataster)"]=WL;
+  L.control.layers(null,ctl,{collapsed:false}).addTo(tMap);
+  const lbl={A:"1",B:"2",C:"3",E:"★"};
+  function treeIcon(g,k,dn){return L.divIcon({className:"",iconSize:[26,26],iconAnchor:[13,13],html:`<div style="width:26px;height:26px;border-radius:50%;border:3px solid ${GCOL[g]};background:${dn?GCOL[g]:"#fff"};color:${dn?"#fff":GCOL[g]};font:700 12px/20px sans-serif;text-align:center">${g.slice(1)}${lbl[k]}</div>`})}
+  window._tTrees=()=>{Object.entries(D.trees).forEach(([g,t])=>{GT[g].clearLayers();["A","B","C","E"].forEach(k=>{const dn=TD.ans.some(a=>a.grp===g&&a.post===k);
+      L.marker([t[k].lat,t[k].lon],{icon:treeIcon(g,k,dn)}).addTo(GT[g]).bindTooltip(`${D.groups[g]} · ${k==="E"?"Bonus":"Posten "+lbl[k]} (${t[k].ort}): ${t[k].de[0]} · ${t[k].la}${dn?" ✅":""}`)})});
+    WL.clearLayers();const by={};TD.ans.filter(a=>a.post.startsWith("u_")).forEach(a=>(by[a.post.slice(2)]=by[a.post.slice(2)]||[]).push(a));
+    (window.EXK_WALK||[]).forEach(w=>{const a=by[w[0]];const c=a?GCOL[a[0].grp]:"#999";
+      L.circleMarker([w[1],w[2]],{radius:a?5:3,color:c,weight:1,fillColor:c,fillOpacity:a?.9:.4}).addTo(WL).bindTooltip(w[3]+" – "+w[4][0]+(a?" · bestimmt von "+a.map(x=>(D.groups[x.grp]||x.grp)+(x.data&&x.data.nb?" (nicht bestimmbar)":" "+x.auto_pts+" P.")).join(", "):""))})};
   async function tick(){try{await tLoad();drawMap();drawGr();drawRv(true);drawCl()}catch(e){console.warn(e)}}
   $("tLcp").onclick=()=>{const t=(window._tl||[]).map(e=>e.la+"\t"+e.de).join("\n");try{navigator.clipboard.writeText(t);toast("Kopiert ✅")}catch(e){prompt("Kopieren:",t)}};
   window.drawRv=drawRv;await tick();setInterval(tick,20000);
-  function drawMap(){tLayers.clearLayers();const by={};TD.tr.forEach(p=>(by[p.grp]=by[p.grp]||[]).push(p));
-    Object.entries(by).forEach(([g,a])=>{L.polyline(a.map(p=>[p.lat,p.lon]),{color:GCOL[g]||"#333",weight:3,opacity:.7}).addTo(tLayers);const l=a[a.length-1];const min=Math.round((Date.now()-new Date(l.t))/60000);
-      L.circleMarker([l.lat,l.lon],{radius:9,color:"#fff",weight:2,fillColor:GCOL[g]||"#333",fillOpacity:1}).addTo(tLayers).bindTooltip((D.groups[g]||g)+" · vor "+min+" Min.",{permanent:true,direction:"right"})})}
+  function drawMap(){tLayers.clearLayers();Object.values(GL).forEach(l=>l.eachLayer(x=>{if(x._track)l.removeLayer(x)}));
+    const by={};TD.tr.forEach(p=>{if((p.acc||0)<=60)(by[p.grp]=by[p.grp]||[]).push(p)});
+    Object.entries(by).forEach(([g,a])=>{const tgt=GL[g]||tLayers;
+      const w=L.polyline(a.map(p=>[p.lat,p.lon]),{color:"#fff",weight:8,opacity:.8});w._track=1;w.addTo(tgt);
+      const pl=L.polyline(a.map(p=>[p.lat,p.lon]),{color:GCOL[g]||"#333",weight:4,opacity:.95});pl._track=1;pl.addTo(tgt);
+      const l=a[a.length-1];const min=Math.round((Date.now()-new Date(l.t))/60000);
+      const mk=L.circleMarker([l.lat,l.lon],{radius:10,color:"#fff",weight:3,fillColor:GCOL[g]||"#333",fillOpacity:1});mk._track=1;mk.addTo(tgt).bindTooltip((D.groups[g]||g)+" · vor "+min+" Min.",{permanent:true,direction:"right"})});
+    try{window._tTrees()}catch(e){console.warn(e)}}
   function drawGr(){
     const hl=TD.help.filter(h=>h.state==="offen");$("tHelp").innerHTML=hl.map(h=>`<div class="fb no"><b>🆘 ${esc(D.groups[h.grp]||h.grp)}</b> (${hm(new Date(h.created_at))}): ${esc(h.msg)} <button class="btn inline" data-hd="${h.grp}">Erledigt</button></div>`).join("");
     $("tHelp").querySelectorAll("[data-hd]").forEach(b=>b.onclick=async()=>{await client().from("exk_help").delete().eq("event",EV).eq("grp",b.dataset.hd);tick()});
