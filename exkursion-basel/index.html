@@ -128,7 +128,7 @@ function postsFor(g){
     {id:"w_platz",ph:"wolf",ic:"🧑‍🏫",t:"QV-Prüfungsplatz",d:"Mit der Lehrperson, 10 Minuten"},
     {id:"w_arten",ph:"wolf",ic:"🌿",t:"Arten-Jagd",d:"10 bis 15 Arten pro Gruppe"},
     {id:"w_ablauf",ph:"wolf",ic:"✂️",t:"Strauchschnitt: Ablauf",d:"10 Schritte richtig ordnen"},
-    {id:"w_wissen",ph:"wolf",ic:"🧠",t:"Pflege & Unterhalt: Wissen",d:"8 Prüfungsfragen + eure Tipps"},
+    {id:"w_wissen",ph:"jagd",ic:"🧠",t:"Pflege & Unterhalt: Wissen",d:"8 Prüfungsfragen + eure Tipps – im Tram oder unterwegs lösen, bis 11.05 Uhr"},
     {id:"walk",ph:"jagd",ic:"🔎",t:"Unterwegs bestimmen",d:"Auf dem ganzen Weg Bäume bestimmen – hier gibt es die meisten Punkte"},
     {id:"A",ph:"jagd",ic:"🌳",t:"Posten 1 · "+t.A.ort,d:"Euer Baum",tree:t.A},
     {id:"B",ph:"jagd",ic:"🌳",t:"Posten 2 · "+t.B.ort,d:"Euer Baum",tree:t.B},
@@ -389,7 +389,7 @@ const WQ=[
  {q:"Ihr schneidet eine 2.50 m hohe Hecke mit der Anlegeleiter. Was stimmt?",o:["Leiter im Winkel von 65–75° auf festen, ebenen Grund stellen, gegen Wegrutschen sichern und nicht auf die obersten Sprossen steigen","Die Leiter darf flach angelehnt werden, wenn jemand unten steht","Auf der obersten Sprosse stehen ist erlaubt, wenn man sich festhält","Die Leiter an die Hecke lehnen, das federt gut"],c:0}];
 function vWissen(){
   if(done("w_wissen")){const a=doneW("w_wissen")[0];V.innerHTML=head("🧠 Pflege & Unterhalt",`Abgegeben: ${a.auto_pts} Punkte automatisch, eure Tipps bewertet die Lehrperson.`)+`<div class="card">${WQ.map((x,i)=>`<p><b>${esc(x.q)}</b><br>✅ ${esc(x.o[x.c])}</p>`).join("")}</div>`;return}
-  V.innerHTML=head("🧠 Pflege & Unterhalt: Wissen","Prüfungsteil Pos. 3.2 – Fragen wie an der Prüfung. Überlegt genau, eine Antwort ist richtig.")+
+  V.innerHTML=head("🧠 Pflege & Unterhalt: Wissen","Prüfungsteil Pos. 3.2 – Fragen wie an der Prüfung. Löst sie im Tram oder bei einer Pause unterwegs. Überlegt genau, eine Antwort ist richtig.")+
    WQ.map((x,i)=>`<div class="card"><div class="q"><b>${i+1}. ${esc(x.q)}</b></div><div id="wq${i}">${shuffleIdx(x.o.length).map(j=>`<button class="opt" data-i="${j}">${esc(x.o[j])}</button>`).join("")}</div></div>`).join("")+
    `<div class="card"><h2>💡 Was findet ihr noch wichtig für die Prüfung?</h2><p class="small">Schreibt 2 bis 5 Punkte auf (z. B. Bindestellen kontrollieren, Rasenkanten stechen, Sicherheit mit Leiter …).</p>
     ${[1,2,3,4,5].map(i=>`<input class="fld" id="tp${i}" style="margin:5px 0" placeholder="Punkt ${i}${i>2?" (freiwillig)":""}">`).join("")}
