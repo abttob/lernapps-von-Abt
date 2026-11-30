@@ -196,7 +196,14 @@ async function loadAll(){
 async function save(post,data,auto,needLp){
   const row={event:EV,grp:GRP,post,data,auto_pts:auto,status:needLp?"prüfen":"auto",user_name:ME.name};
   if(LA.demo){row.id=LA.uuid();row.created_at=new Date().toISOString();ANS.push(row);store.set("exk:demoAns",ANS);return row}
-  const r=await q(client().from("exk_answers").insert(row).select().single());ANS.push(r);return r}
+  try{const r=await q(client().from("exk_answers").insert(row).select().single());ANS.push(r);return r}
+  catch(e){if(/duplicate|23505|unique/i.test(e.message||"")){await syncGroup(true);throw new Error("Ein Gruppenmitglied hat diesen Auftrag schon abgegeben. Die Punkte zählen für die ganze Gruppe. Tippt auf «Übersicht».")}throw e}}
+/* Gruppe synchron halten: alle Handys einer Gruppe sehen den gleichen Stand */
+let SYNCING=false;
+async function syncGroup(force){if(LA.demo||!GRP||SYNCING||(!force&&document.visibilityState!=="visible"))return;SYNCING=true;
+  try{const n=ANS.length;ANS=await q(client().from("exk_answers").select("*").eq("event",EV).eq("grp",GRP).order("created_at"));
+    if(ANS.length!==n&&V.querySelector("[data-p]")&&!V.querySelector("input:focus,textarea:focus"))home()}catch(e){}finally{SYNCING=false}}
+setInterval(()=>syncGroup(false),30000);
 async function photo(file,ctx){const r=await LA.photo(file,ctx,GRP,ctx);return r.data.url}
 
 /* ---------- Ansichten ---------- */
@@ -233,18 +240,19 @@ function stateOf(p,list){
   if(done(p.id))return "done";
   if(p.id==="bg_mini"&&!TEST&&now()<todayAt(11,3))return "lock";
   if(p.id==="bg_bonus"&&!done("ziel"))return "lock";
-  if(p.ph==="jagd"&&!p.bonus&&p.id!=="walk"){const prev=list.filter(x=>x.ph==="jagd"&&!x.bonus&&x.id!=="walk");const i=prev.indexOf(p);if(i>0&&!done(prev[i-1].id))return "lock"}
+  const FREE=["walk","w_wissen","liste"];
+  if(p.ph==="jagd"&&!p.bonus&&!FREE.includes(p.id)){const prev=list.filter(x=>x.ph==="jagd"&&!x.bonus&&!FREE.includes(x.id));const i=prev.indexOf(p);if(i>0&&!done(prev[i-1].id))return "lock"}
   if(p.id==="E"&&!done("D"))return "lock";
   return "open"}
 
 function home(){clearMaps();
   const L=postsFor(GRP);let html=`<h1>🌳 Exkursion Basel</h1><p class="sub">${esc(D.groups[GRP]||"Testgruppe")} · <b>${pts()} Punkte</b>${TEST?' · <span class="pill y">Testmodus</span>':""}</p>`;
   if(!POS)html+=`<div class="fb no"><b>📍 GPS ist aus.</b> Tippt oben rechts auf «GPS aus» und erlaubt den Standort. Lasst die App während der Exkursion offen.</div>`;
-  const late=now()>todayAt(10,50)&&!done("D");
+  const late=now()>todayAt(10,50)&&!done("D")&&!done("ziel");
   if(late&&!TEST)html+=`<div class="fb no"><b>⏰ Es ist nach 10.50 Uhr.</b> Lasst die restlichen Posten aus und geht direkt zum Botanischen Garten (Spalengraben 8).</div>`;
   let ph="";let next=null;
   for(const p of L){if(p.ph!==ph){ph=p.ph;html+=`<h3>${esc(PH[ph])}</h3>`}
-    const s=stateOf(p,L);if(s==="open"&&!next&&!["w_arten","walk","liste"].includes(p.id))next=p.id;
+    const s=stateOf(p,L);if(s==="open"&&!next&&!["w_arten","walk","liste","w_wissen"].includes(p.id))next=p.id;
     const n=p.id==="w_arten"?doneW("w_arten").length:0;const nw=walkDone().length;
     const st=p.id==="w_arten"?(n>=10?"✅ ":"")+n+" Arten (10–15)":p.id==="walk"?(nw>=15?"✅ ":"")+nw+"/15 Bäume":p.id==="liste"?"→":s==="done"?"✅":s==="lock"?"🔒":"→";
     html+=`<div class="item ${s==="done"||(p.id==="w_arten"&&n>=10)?"done":s==="lock"?"lock":""} ${next===p.id?"next":""}" data-p="${p.id}"><div class="ic">${p.ic}</div><div class="tx"><b>${esc(p.t)}</b><span class="small">${esc(p.d)}</span></div><div class="st">${st}</div></div>`}
@@ -483,7 +491,7 @@ function taskHebel(p){
       await save("D",{de,la,anzahl:c,fq:f,kq:k,pflege:$("pf").value.trim(),fotos:[u],r},auto,true);vTree(p,true)}catch(e){alert(e.message);$("go").disabled=false}}}
 
 /* ---------- Unterwegs bestimmen ---------- */
-const WALK=(window.EXK_WALK||[]).map(x=>({nr:x[0],lat:x[1],lon:x[2],la:x[3],de:x[4]}));
+const WALK=(window.EXK_WALK||[]).map(x=>({nr:x[0],lat:x[1],lon:x[2],la:x[3],de:x[4],syn:x[5]||[]}));
 const walkAll=()=>ANS.filter(a=>a.post&&a.post.startsWith("u_"));
 const walkDone=()=>walkAll().filter(a=>!(a.data&&a.data.nb));
 const NEAR=22;
@@ -520,7 +528,7 @@ function vWalk(){
     $("wgo").onclick=async()=>{const de=$("wde").value.trim(),la=$("wla").value.trim();if(!de&&!la){toast("Bitte mindestens einen Namen eingeben.");return}
       $("wgo").disabled=true;
       try{let url=null;if($("wph").files[0])url=await photo($("wph").files[0],"Unterwegs "+t.nr);
-        const pl=checkLat(la,t.la),pd=checkDe(de,t.de)?1:0;const auto=pl+pd;
+        const pl=Math.max(checkLat(la,t.la),...t.syn.map(x=>checkLat(la,x))),pd=checkDe(de,t.de)?1:0;const auto=pl+pd;
         const r=[["Lateinisch: "+(pl===2?"richtig":pl===1?"Gattung richtig":"falsch"),pl===2],["Deutsch: "+(pd?"richtig":"falsch"),pd>0]];
         await save("u_"+t.nr,{de,la,loesung_la:t.la,loesung_de:t.de[0],foto:url,r,baum:t.nr,lat:t.lat,lon:t.lon},auto,false);
         doneSet.add(t.nr);
