@@ -54,7 +54,8 @@ textarea.fld{min-height:80px}
 .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:999;display:flex;gap:8px;width:min(660px,94vw)}
 .fab .btn{margin:0;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .gps{position:fixed;bottom:calc(72px + env(safe-area-inset-bottom));right:10px;z-index:1000;font-size:.75rem;padding:4px 9px;border-radius:20px;background:#fff;border:1px solid var(--line);font-weight:700}
-.gps.on{color:var(--green)}.gps.off{color:var(--red)}
+.gps.on{color:var(--green)}.gps.mid{color:#b7791f}.gps.off{color:var(--red)}
+.wt{display:flex;gap:8px;align-items:center;background:#fff;border-radius:12px;padding:10px;margin:6px 0;border:1.5px solid var(--line)}.wt .tx{flex:1}.wt.ok{border-color:var(--green);background:#f4fbf6}.wt.near{border-color:var(--blue)}
 .sort li{list-style:none;display:flex;gap:6px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:8px;margin:6px 0}
 .sort{padding:0;margin:0}.sort li span{flex:1}.sort li button{font-size:1.1rem;width:40px;height:38px;border-radius:10px;border:1px solid var(--line);background:#f6f8f6}
 .sort li.ok{border-color:var(--green);background:var(--green-l)}.sort li.no{border-color:var(--red);background:var(--red-l)}
@@ -91,6 +92,7 @@ table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{border-bottom:1
 <script>window.LA_KLASSE="GLZ24A";</script>
 <script src="core.js"></script>
 <script src="data.js"></script>
+<script src="walk.js"></script>
 <script>
 "use strict";
 const D=window.EXK_DATA, EV=D.event;
@@ -124,9 +126,10 @@ function postsFor(g){
   return [
     {id:"regeln",ph:"start",ic:"🤝",t:"Regeln und Start",d:"Alle machen mit"},
     {id:"w_platz",ph:"wolf",ic:"🧑‍🏫",t:"QV-Prüfungsplatz",d:"Mit der Lehrperson, 10 Minuten"},
-    {id:"w_arten",ph:"wolf",ic:"🌿",t:"Arten-Jagd",d:"So viele verschiedene Arten wie möglich"},
+    {id:"w_arten",ph:"wolf",ic:"🌿",t:"Arten-Jagd",d:"Mindestens 10 Arten pro Gruppe – je mehr, desto besser"},
     {id:"w_ablauf",ph:"wolf",ic:"✂️",t:"Strauchschnitt: Ablauf",d:"10 Schritte richtig ordnen"},
-    {id:"w_wissen",ph:"wolf",ic:"🧠",t:"Pflege & Unterhalt: Wissen",d:"5 Fragen + eure Prüfungstipps"},
+    {id:"w_wissen",ph:"wolf",ic:"🧠",t:"Pflege & Unterhalt: Wissen",d:"8 Prüfungsfragen + eure Tipps"},
+    {id:"walk",ph:"jagd",ic:"🔎",t:"Unterwegs bestimmen",d:"Auf dem ganzen Weg Bäume bestimmen – hier gibt es die meisten Punkte"},
     {id:"A",ph:"jagd",ic:"🌳",t:"Posten 1 · "+t.A.ort,d:"Euer Baum",tree:t.A},
     {id:"B",ph:"jagd",ic:"🌳",t:"Posten 2 · "+t.B.ort,d:"Euer Baum",tree:t.B},
     {id:"C",ph:"jagd",ic:"⛪",t:"Posten 3 · "+t.C.ort,d:"Euer Baum",tree:t.C},
@@ -134,26 +137,47 @@ function postsFor(g){
     {id:"E",ph:"jagd",ic:"⭐",t:"Bonus · "+t.E.ort,d:"Nur wenn ihr vor 10.35 Uhr beim Hebelplatz fertig seid",tree:t.E,bonus:true},
     {id:"ziel",ph:"bg",ic:"🏁",t:"Ziel: Botanischer Garten",d:"Einchecken bis 11.00 Uhr"},
     {id:"bg_bonus",ph:"bg",ic:"🌴",t:"Bonus im Gewächshaus",d:"Für alle, die vor 11.00 Uhr da sind",bonus:true},
-    {id:"bg_mini",ph:"bg",ic:"🪴",t:"Mini-Auftrag Gewächshaus",d:"Ab 11.00 Uhr, 10 Minuten"}
+    {id:"bg_mini",ph:"bg",ic:"🪴",t:"Mini-Auftrag Gewächshaus",d:"Ab 11.00 Uhr, 10 Minuten"},
+    {id:"liste",ph:"bg",ic:"📚",t:"Artenliste zum Lernen",d:"Alles, was ihr heute gefunden und bestimmt habt"}
   ]}
 const PH={start:"Start · Bahnhof SBB",wolf:"Wolfgottesacker",jagd:"Baum-Schnitzeljagd",bg:"Botanischer Garten"};
 const done=id=>ANS.some(a=>a.post===id);
 const doneW=id=>ANS.filter(a=>a.post===id);
 
-/* ---------- GPS-Tracking ---------- */
-const TR={watch:null,last:null,sent:0,queue:store.get("exk:q",[]),lock:null};
-function gpsBadge(){const b=$("gps");b.classList.remove("hidden");if(POS){b.className="gps on";b.textContent="📍 GPS ±"+Math.round(POS.acc)+" m"}else{b.className="gps off";b.textContent="📍 GPS aus – tippen"}b.onclick=startGps}
+/* ---------- GPS-Tracking (robust) ---------- */
+const TR={watch:null,last:null,sent:0,queue:store.get("exk:q",[]),lock:null,good:null,lastFix:0,err:null,kick:null};
+function gpsBadge(){const b=$("gps");b.classList.remove("hidden");
+  const age=POS?Math.round((Date.now()-POS.t)/1000):null;
+  if(POS&&age<45){const a=Math.round(POS.acc);b.className="gps "+(a<=20?"on":a<=50?"mid":"off");b.textContent="📍 GPS ±"+a+" m"}
+  else if(POS){b.className="gps mid";b.textContent="📍 GPS sucht … ("+age+" s)"}
+  else{b.className="gps off";b.textContent=TR.err===1?"📍 Standort blockiert":"📍 GPS aus – tippen"}
+  b.onclick=()=>{restartGps();if(TR.err===1)gpsHelp()}}
+function gpsHelp(){alert("Standort erlauben:\n\niPhone: Einstellungen › Datenschutz › Ortungsdienste › Safari-Websites › «Beim Verwenden» und «Genauer Standort» einschalten.\n\nAndroid: Standort einschalten, in Chrome bei dieser Seite (Schloss-Symbol) den Standort erlauben, «Google-Standortgenauigkeit» einschalten.\n\nDanach die Seite neu laden.")}
 async function wake(){try{if("wakeLock" in navigator&&!TR.lock){TR.lock=await navigator.wakeLock.request("screen");TR.lock.addEventListener("release",()=>TR.lock=null)}}catch(e){}}
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){wake();flush()}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){wake();flush();if(Date.now()-TR.lastFix>20000)restartGps()}});
+function onFix(p){
+  const c=p.coords;const fix={lat:c.latitude,lon:c.longitude,acc:c.accuracy||99,t:Date.now()};TR.err=null;TR.lastFix=Date.now();
+  /* schlechte Messungen verwerfen, solange eine gute, frische vorhanden ist */
+  if(POS&&fix.acc>Math.max(60,POS.acc*2.5)&&Date.now()-POS.t<30000){gpsBadge();return}
+  /* Sprünge glätten: kleine Bewegung bei guter Genauigkeit mitteln */
+  if(POS&&Date.now()-POS.t<15000&&fix.acc<=40&&POS.acc<=40){const d=dist(POS.lat,POS.lon,fix.lat,fix.lon);
+    if(d<fix.acc){const w=POS.acc/(POS.acc+fix.acc);fix.lat=POS.lat*(1-w)+fix.lat*w;fix.lon=POS.lon*(1-w)+fix.lon*w;fix.acc=Math.min(fix.acc,(POS.acc+fix.acc)/2)}}
+  POS=fix;gpsBadge();
+  const L=TR.last;const moved=!L||dist(L.lat,L.lon,POS.lat,POS.lon)>12;const age=!L||Date.now()-L.t>20000;
+  if(GRP&&(moved||age)&&POS.acc<100){TR.last=POS;TR.queue.push({lat:+POS.lat.toFixed(6),lon:+POS.lon.toFixed(6),acc:Math.round(POS.acc),t:new Date().toISOString()});store.set("exk:q",TR.queue);flush()}
+  MAPS.forEach(f=>{try{f()}catch(e){}});
+}
+function onErr(e){TR.err=e.code;gpsBadge();
+  if(e.code===1){toast("Standort nicht erlaubt. Tippt auf das GPS-Feld unten rechts für eine Anleitung.");return}
+  setTimeout(restartGps,4000)}  /* Zeitüberschreitung oder kein Signal: neu starten, letzte Position bleibt */
+function restartGps(){if(TR.watch!=null){try{navigator.geolocation.clearWatch(TR.watch)}catch(e){}TR.watch=null}startGps()}
 function startGps(){
   if(!("geolocation" in navigator)){alert("Dieses Gerät hat kein GPS im Browser.");return}
   if(TR.watch!=null)return;
-  TR.watch=navigator.geolocation.watchPosition(p=>{
-    POS={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||99,t:Date.now()};gpsBadge();
-    const L=TR.last;const moved=!L||dist(L.lat,L.lon,POS.lat,POS.lon)>15;const age=!L||Date.now()-L.t>20000;
-    if(GRP&&(moved||age)&&POS.acc<120){TR.last=POS;TR.queue.push({lat:POS.lat,lon:POS.lon,acc:Math.round(POS.acc),t:new Date().toISOString()});store.set("exk:q",TR.queue);flush()}
-    MAPS.forEach(f=>{try{f()}catch(e){}});
-  },e=>{POS=null;gpsBadge();if(e.code===1)toast("Standort nicht erlaubt. Bitte in den Einstellungen für den Browser erlauben.")},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+  TR.watch=navigator.geolocation.watchPosition(onFix,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:15000});
+  /* Anstoss: manche Handys liefern im watch keine neuen Werte mehr */
+  if(!TR.kick)TR.kick=setInterval(()=>{gpsBadge();if(Date.now()-TR.lastFix>12000)navigator.geolocation.getCurrentPosition(onFix,()=>{},{enableHighAccuracy:true,maximumAge:0,timeout:10000});
+    if(Date.now()-TR.lastFix>60000&&TR.err!==1)restartGps()},10000);
   wake();
 }
 let flushing=false;
@@ -205,10 +229,11 @@ async function chooseGroup(){
 function timeline(){return `<table class="timeline"><tr><td>07.30</td><td>Bahnhof SBB: Start, Regeln, GPS</td></tr><tr><td>07.40</td><td>Tram 10/11 bis M-Parc, 10 Min. zu Fuss</td></tr><tr><td>08.00</td><td>Wolfgottesacker: QV-Prüfungsplatz, dann Arten-Jagd</td></tr><tr><td>09.10</td><td>Start Schnitzeljagd (Tram 10/11 bis Bahnhof SBB erlaubt)</td></tr><tr><td>10.35</td><td>Spätestens jetzt beim Hebelplatz</td></tr><tr><td>11.00</td><td>Alle im Botanischen Garten, Mini-Auftrag</td></tr><tr><td>11.20</td><td>Gemeinsamer Abschluss</td></tr></table>`}
 
 function stateOf(p,list){
+  if(p.id==="walk"||p.id==="liste")return "open";
   if(done(p.id))return "done";
   if(p.id==="bg_mini"&&!TEST&&now()<todayAt(10,58))return "lock";
   if(p.id==="bg_bonus"&&!done("ziel"))return "lock";
-  if(p.ph==="jagd"&&!p.bonus){const prev=list.filter(x=>x.ph==="jagd"&&!x.bonus);const i=prev.indexOf(p);if(i>0&&!done(prev[i-1].id))return "lock"}
+  if(p.ph==="jagd"&&!p.bonus&&p.id!=="walk"){const prev=list.filter(x=>x.ph==="jagd"&&!x.bonus&&x.id!=="walk");const i=prev.indexOf(p);if(i>0&&!done(prev[i-1].id))return "lock"}
   if(p.id==="E"&&!done("D"))return "lock";
   return "open"}
 
@@ -219,9 +244,10 @@ function home(){clearMaps();
   if(late&&!TEST)html+=`<div class="fb no"><b>⏰ Es ist nach 10.40 Uhr.</b> Lasst die restlichen Posten aus und geht direkt zum Botanischen Garten (Spalengraben 8).</div>`;
   let ph="";let next=null;
   for(const p of L){if(p.ph!==ph){ph=p.ph;html+=`<h3>${esc(PH[ph])}</h3>`}
-    const s=stateOf(p,L);if(s==="open"&&!next&&p.id!=="w_arten")next=p.id;
-    const n=p.id==="w_arten"?doneW("w_arten").length:0;
-    html+=`<div class="item ${s==="done"?"done":s==="lock"?"lock":""} ${next===p.id?"next":""}" data-p="${p.id}"><div class="ic">${p.ic}</div><div class="tx"><b>${esc(p.t)}</b><span class="small">${esc(p.d)}</span></div><div class="st">${p.id==="w_arten"?n+" Arten":s==="done"?"✅":s==="lock"?"🔒":"→"}</div></div>`}
+    const s=stateOf(p,L);if(s==="open"&&!next&&!["w_arten","walk","liste"].includes(p.id))next=p.id;
+    const n=p.id==="w_arten"?doneW("w_arten").length:0;const nw=walkDone().length;
+    const st=p.id==="w_arten"?(n>=10?"✅ ":"")+n+"/10 Arten":p.id==="walk"?nw+" Bäume":p.id==="liste"?"→":s==="done"?"✅":s==="lock"?"🔒":"→";
+    html+=`<div class="item ${s==="done"||(p.id==="w_arten"&&n>=10)?"done":s==="lock"?"lock":""} ${next===p.id?"next":""}" data-p="${p.id}"><div class="ic">${p.ic}</div><div class="tx"><b>${esc(p.t)}</b><span class="small">${esc(p.d)}</span></div><div class="st">${st}</div></div>`}
   html+=`<div class="card"><h2>⏱️ Zeitplan</h2>${timeline()}</div>`;
   V.innerHTML=html;
   V.querySelectorAll("[data-p]").forEach(el=>el.onclick=()=>{const p=L.find(x=>x.id===el.dataset.p);const s=stateOf(p,L);
@@ -232,6 +258,8 @@ function openPost(id){clearMaps();const p=postsFor(GRP).find(x=>x.id===id);
   if(id==="regeln")return vRegeln();
   if(id==="w_platz")return vPlatz();
   if(id==="w_arten")return vArten();
+  if(id==="walk")return vWalk();
+  if(id==="liste")return vListe();
   if(id==="w_ablauf")return vAblauf();
   if(id==="w_wissen")return vWissen();
   if(id==="D")return vTree(p,true);
@@ -252,8 +280,9 @@ function vRegeln(){
    <div class="rule"><div class="ic">🙌</div><div><b>Danke fürs Mitmachen!</b><br>Eine Exkursion ist nicht selbstverständlich. Ihr habt in diesem Semester viel gearbeitet. Wenn ihr heute gut mitmacht, machen wir gerne wieder eine.</div></div>
    <div class="rule"><div class="ic">👥</div><div><b>Alle machen mit.</b> Jede Person hat eine Aufgabe (Fotos, Bestimmen, Lesen, Navigieren). Die Gruppe bleibt immer zusammen.</div></div>
    <div class="rule"><div class="ic">📱</div><div><b>App offen lassen, GPS an.</b> Die Lehrperson sieht, wo ihr seid. Bildschirm nicht sperren. Powerbank dabei?</div></div>
-   <div class="rule"><div class="ic">🔍</div><div><b>Bestimmen immer deutsch und lateinisch.</b> Bestimmungs-Apps sind erlaubt. Die Punkte gibt es aber für das, was nur vor Ort zu sehen ist.</div></div>
-   <div class="rule"><div class="ic">🚦</div><div><b>Sicherheit:</b> Strassen nur auf dem Fussgängerstreifen queren. Auf dem Friedhof leise und respektvoll sein, nicht auf Gräber treten, nichts abschneiden.</div></div>
+   <div class="rule"><div class="ic">🔍</div><div><b>Bestimmen, bestimmen, bestimmen!</b> Immer deutsch und lateinisch. Auf dem ganzen Weg bestimmt ihr unter «Unterwegs bestimmen» Bäume aus dem Baumkataster. Bestimmungs-Apps sind erlaubt.</div></div>
+   <div class="rule"><div class="ic">📚</div><div><b>Eure Funde werden zur Lernliste.</b> Alle Arten, die ihr meldet und bestimmt, kommen in die «Artenliste». Mit ihr lernt ihr nach der Exkursion weiter.</div></div>
+   <div class="rule"><div class="ic">🕊️</div><div><b>Mit Respekt:</b> Pflanzen auf dem Friedhof respektieren und nichts abschneiden, leise sein.</div></div>
    <div class="rule"><div class="ic">🆘</div><div><b>Bei Problemen</b> unten auf «Hilfe» tippen. Kommt ihr nicht weiter, ruft ihr die Lehrperson über Teams an.</div></div>
    <div class="rule"><div class="ic">⏰</div><div><b>Um 11.00 Uhr</b> sind alle im Botanischen Garten. Abschluss um 11.20 Uhr. Znüni bringt ihr selbst mit.</div></div>
    <label><input type="checkbox" id="ok1"> Wir haben die Regeln gelesen und machen alle mit.</label>
@@ -282,8 +311,8 @@ function strRef(lat){const k=nrm(lat);if(D.str[latKey(lat)])return D.str[latKey(
   const two=latKey(lat);for(const key in D.str){if(two.startsWith(key))return D.str[key]}return null}
 function vArten(){
   const mine=doneW("w_arten");
-  V.innerHTML=head("🌿 Arten-Jagd Wolfgottesacker","Findet so viele <b>verschiedene</b> Arten wie möglich. Ist eine Art schon von einer anderen Gruppe gemeldet, ist sie gesperrt.")+`
-  <div class="card"><b>Eure Arten: ${mine.length}</b> · <span class="small">Pro Art: deutsch + lateinisch + Foto. Bei <b>Sträuchern</b> zusätzlich Wuchsform, Blüte am ein- oder mehrjährigen Holz und Schnittempfehlung.</span>
+  V.innerHTML=head("🌿 Arten-Jagd Wolfgottesacker","Ziel: <b>mindestens 10 Arten pro Gruppe</b>, gerne viel mehr. Ist eine Art schon von einer anderen Gruppe gemeldet, ist sie gesperrt. Alle Funde der Klasse ergeben zusammen eine <b>Artenliste zum Lernen</b>.")+`
+  <div class="card"><b>Eure Arten: ${mine.length} / 10</b> ${mine.length>=10?"✅":""} · <span class="small">Pro Art: deutsch + lateinisch + Foto. Bei <b>Sträuchern</b> zusätzlich Wuchsform, Blüte am ein- oder mehrjährigen Holz und Schnittempfehlung.</span>
    <div class="chips" style="margin-top:8px">${mine.map(a=>`<span class="chip mine">${esc(a.data.de)} <i>${esc(a.data.la)}</i></span>`).join("")||'<span class="small">noch keine</span>'}</div></div>
   <div class="card" id="frm">
    ${!inWolf()&&!TEST?'<div class="fb half">📍 Ihr seid noch nicht im Wolfgottesacker (oder GPS ungenau). Melden geht nur vor Ort.</div>':""}
@@ -349,25 +378,28 @@ function vAblauf(){
 
 /* Wissen Pflege */
 const WQ=[
- {q:"Was ist ein Auslichtungsschnitt?",o:["Die ältesten, dicken Triebe werden bodennah oder auf einen jungen Seitentrieb entfernt, damit sich der Strauch von unten verjüngt","Alle Triebe werden auf die gleiche Höhe eingekürzt","Nur die verblühten Blüten werden abgeschnitten","Der ganze Strauch wird auf 20 cm zurückgeschnitten"],c:0},
- {q:"Werden beim Auslichten die Triebspitzen eingekürzt?",o:["Nein. Das Einkürzen der Spitzen führt zu Besenwuchs und zerstört die natürliche Wuchsform","Ja, immer um einen Drittel","Ja, damit der Strauch kompakt bleibt"],c:0},
- {q:"Was macht ihr am Stammfuss?",o:["Freimachen: Beikraut, Wildlinge und Wurzelausläufer entfernen, Laub und Abfall wegnehmen","Erde bis 30 cm hoch anhäufeln","Mulch dick bis an die Triebe anhäufen"],c:0},
- {q:"Womit entfernt ihr einen 4 cm dicken Trieb am Boden?",o:["Mit der Astsäge (Fuchsschwanzsäge)","Mit der Gartenschere","Mit der Heckenschere"],c:0},
- {q:"Warum desinfiziert ihr die Werkzeuge vor jedem neuen Strauch?",o:["Damit keine Krankheiten (z. B. Pilze, Feuerbrand) übertragen werden","Damit die Schere nicht rostet","Das ist nur bei Rosen nötig"],c:0}];
+ {q:"Forsythie (Forsythia × intermedia), 8 Jahre alt, von unten verkahlt. Was macht ihr an der Prüfung?",o:["Nach der Blüte 3–4 der ältesten Triebe bodennah herausnehmen, junge Bodentriebe stehen lassen","Im Februar alle Triebe auf 50 cm einkürzen, damit er von unten dicht wird","Im Februar die einjährigen Triebe entfernen, die alten stehen lassen","Gar nicht schneiden, Forsythien vergreisen nicht"],c:0},
+ {q:"Sommerflieder (Buddleja davidii) und Rispenhortensie (Hydrangea paniculata): Wie und wann schneidet ihr?",o:["Februar/März kräftig zurückschneiden, denn sie blühen am diesjährigen Trieb","Nach der Blüte im Juli nur auslichten, denn sie blühen am vorjährigen Holz","Im Herbst bodennah abschneiden wie Stauden","Nur die verblühten Rispen entfernen, sonst nichts"],c:0},
+ {q:"Bauernhortensie (Hydrangea macrophylla) im Prüfungsbeet: Was ist richtig?",o:["Nur die alten Blütenstände bis zum ersten kräftigen Knospenpaar entfernen und einzelne alte Triebe bodennah auslichten","Alle Triebe auf 20 cm zurückschneiden, sie blüht dann umso stärker","Gar nichts machen, Hortensien schneidet man nie","Alle Triebspitzen um einen Drittel einkürzen"],c:0},
+ {q:"Ein 8 cm dicker Ast muss am Stamm weg. Wie geht ihr vor?",o:["Dreischnitt: Entlastungsschnitt von unten, dann von oben abschneiden, zuletzt den Stummel sauber auf Astring","Direkt am Stamm bündig absägen, damit kein Stummel bleibt","Mit 20 cm Stummel absägen, der Rest stirbt von selbst ab","Von oben in einem Zug durchsägen und die Wunde mit Wundverschluss streichen"],c:0},
+ {q:"Ihr wollt einen zu langen Trieb einkürzen, ohne dass Besenwuchs entsteht. Welcher Schnitt ist das?",o:["Ableitungsschnitt auf einen nach aussen wachsenden Seitentrieb, der mindestens ⅓ so dick ist","Rückschnitt auf eine beliebige Knospe in der gewünschten Höhe","Kappschnitt auf gleiche Höhe wie die anderen Triebe","Schnitt auf einen nach innen wachsenden Trieb"],c:0},
+ {q:"Unter der Veredlungsstelle einer Rose wächst ein kräftiger, anders belaubter Trieb. Was macht ihr?",o:["Wildtrieb an der Ansatzstelle an der Unterlage entfernen (am besten ausreissen), nicht nur einkürzen","Stehen lassen, er stärkt die Rose","Auf zwei Augen einkürzen","Im Herbst entfernen, damit die Rose Kraft hat"],c:0},
+ {q:"Im Februar: Chinaschilf (Miscanthus), Bergenie (Bergenia) und eine abgeblühte Fetthenne (Sedum) im Beet. Was ist richtig?",o:["Gräser und Sedum knapp über dem Boden zurückschneiden, bei der Bergenie nur dürre und unschöne Blätter entfernen","Alles bodennah abschneiden, auch die Bergenie","Nichts schneiden, Stauden schneidet man nur im Herbst","Gräser nur oben einkürzen, die Bergenie ganz abschneiden"],c:0},
+ {q:"Ihr schneidet eine 2.50 m hohe Hecke mit der Anlegeleiter. Was stimmt?",o:["Leiter im Winkel von 65–75° auf festen, ebenen Grund stellen, gegen Wegrutschen sichern und nicht auf die obersten Sprossen steigen","Die Leiter darf flach angelehnt werden, wenn jemand unten steht","Auf der obersten Sprosse stehen ist erlaubt, wenn man sich festhält","Die Leiter an die Hecke lehnen, das federt gut"],c:0}];
 function vWissen(){
   if(done("w_wissen")){const a=doneW("w_wissen")[0];V.innerHTML=head("🧠 Pflege & Unterhalt",`Abgegeben: ${a.auto_pts} Punkte automatisch, eure Tipps bewertet die Lehrperson.`)+`<div class="card">${WQ.map((x,i)=>`<p><b>${esc(x.q)}</b><br>✅ ${esc(x.o[x.c])}</p>`).join("")}</div>`;return}
-  V.innerHTML=head("🧠 Pflege & Unterhalt: Wissen","Prüfungsteil Pos. 3.2: Rück- und Auslichtungsschnitt, Bindestellen, Beikraut, Rasenkanten, Schnittgut.")+
-   WQ.map((x,i)=>`<div class="card"><div class="q"><b>${i+1}. ${esc(x.q)}</b></div><div id="wq${i}">${x.o.map((o,j)=>`<button class="opt" data-i="${j}">${esc(o)}</button>`).join("")}</div></div>`).join("")+
+  V.innerHTML=head("🧠 Pflege & Unterhalt: Wissen","Prüfungsteil Pos. 3.2 – Fragen wie an der Prüfung. Überlegt genau, eine Antwort ist richtig.")+
+   WQ.map((x,i)=>`<div class="card"><div class="q"><b>${i+1}. ${esc(x.q)}</b></div><div id="wq${i}">${shuffleIdx(x.o.length).map(j=>`<button class="opt" data-i="${j}">${esc(x.o[j])}</button>`).join("")}</div></div>`).join("")+
    `<div class="card"><h2>💡 Was findet ihr noch wichtig für die Prüfung?</h2><p class="small">Schreibt 2 bis 5 Punkte auf (z. B. Bindestellen kontrollieren, Rasenkanten stechen, Sicherheit mit Leiter …).</p>
     ${[1,2,3,4,5].map(i=>`<input class="fld" id="tp${i}" style="margin:5px 0" placeholder="Punkt ${i}${i>2?" (freiwillig)":""}">`).join("")}
     <button class="btn primary" id="go">Abgeben (nur 1 Versuch)</button><div id="fb"></div></div>`;
   WQ.forEach((x,i)=>choice($("wq"+i)));
-  $("go").onclick=async()=>{const ch=WQ.map((x,i)=>chosen($("wq"+i)));if(ch.some(c=>c<0)){toast("Bitte alle 5 Fragen beantworten.");return}
+  $("go").onclick=async()=>{const ch=WQ.map((x,i)=>chosen($("wq"+i)));if(ch.some(c=>c<0)){toast("Bitte alle "+WQ.length+" Fragen beantworten.");return}
     const tips=[1,2,3,4,5].map(i=>$("tp"+i).value.trim()).filter(Boolean);if(tips.length<2){toast("Bitte mindestens 2 Punkte aufschreiben.");return}
     const ok=ch.filter((c,i)=>c===WQ[i].c).length;$("go").disabled=true;
     try{await save("w_wissen",{antworten:ch,richtig:ok,tipps:tips},ok*2,true);
-      WQ.forEach((x,i)=>$("wq"+i).querySelectorAll(".opt").forEach((b,j)=>{b.classList.remove("on");if(j===x.c)b.classList.add("ok");else if(j===ch[i])b.classList.add("no")}));
-      $("fb").innerHTML=`<div class="fb ${ok===5?"ok":"half"}"><b>${ok} von 5 richtig (${ok*2} Punkte).</b> Eure Tipps bewertet die Lehrperson.</div>`;$("go").classList.add("hidden")}catch(e){alert(e.message);$("go").disabled=false}}}
+      WQ.forEach((x,i)=>$("wq"+i).querySelectorAll(".opt").forEach(b=>{const j=+b.dataset.i;b.classList.remove("on");if(j===x.c)b.classList.add("ok");else if(j===ch[i])b.classList.add("no")}));
+      $("fb").innerHTML=`<div class="fb ${ok===WQ.length?"ok":"half"}"><b>${ok} von ${WQ.length} richtig (${ok*2} Punkte).</b> Eure Tipps bewertet die Lehrperson.</div>`;$("go").classList.add("hidden")}catch(e){alert(e.message);$("go").disabled=false}}}
 
 /* Karte */
 function mkMap(el,lat,lon,label){
@@ -401,29 +433,26 @@ function resultHtml(a,p){const d=a.data||{};let h="";
   if(p&&p.tree&&!p.bonus)h+=`<p class="small">Richtige Lösung: ${esc(p.tree.de[0])} · <i>${esc(p.tree.la)}</i></p>`;
   if(a.status==="prüfen")h+=`<p class="small">Ein Teil wird noch von der Lehrperson bewertet.</p>`;return h}
 function taskTree(p){
-  const t=p.tree,mq=D.mq[t.q];const hasNb=t.nb&&t.nb.length;
+  const t=p.tree;const hasNb=t.nb&&t.nb.length;
   $("task").innerHTML=`<div class="card"><h2>1 · Bestimmen</h2>
    <label>Deutscher Name</label><input class="fld" id="de" autocomplete="off"><label>Lateinischer Name</label><input class="fld" id="la" autocomplete="off" placeholder="Gattung + Art">
    ${photoField("ph1","📷 Foto: Knospen oder Zweig in Nahaufnahme")}${photoField("ph2","📷 Foto: der ganze Baum mit eurer Gruppe davor")}</div>
-   <div class="card"><h2>2 · Genau hinschauen</h2><div class="q">${esc(mq.q)}</div><div id="mq">${shuffleIdx(mq.o.length).map(j=>`<button class="opt" data-i="${j}">${esc(mq.o[j])}</button>`).join("")}</div></div>
-   ${p.bonus?"":`<div class="card"><h2>3 · Der Nachbar</h2>${hasNb?`<p>Bestimmt den <b>nächsten Baum einer anderen Art</b> (höchstens 25 m entfernt).</p><label>Deutsch</label><input class="fld" id="nde"><label>Lateinisch</label><input class="fld" id="nla">`:`<p>Wie viele Bäume dieser Art stehen hier direkt zusammen (weniger als 10 m Abstand)?</p><input class="fld" id="cnt" type="number" inputmode="numeric">`}</div>
-   <div class="card"><h2>4 · Pflege</h2><p>Ihr seid für diesen Baum und seinen Standort zuständig. Welche Pflegearbeit macht ihr hier im Februar? Begründet.</p><textarea class="fld" id="pf"></textarea></div>`}
+   ${p.bonus?"":`<div class="card"><h2>2 · Der Nachbar</h2>${hasNb?`<p>Bestimmt den <b>nächsten Baum einer anderen Art</b> (höchstens 25 m entfernt).</p><label>Deutsch</label><input class="fld" id="nde"><label>Lateinisch</label><input class="fld" id="nla">`:`<p>Wie viele Bäume dieser Art stehen hier direkt zusammen (weniger als 10 m Abstand)?</p><input class="fld" id="cnt" type="number" inputmode="numeric">`}</div>`}
    <button class="btn primary" id="go">Posten abgeben (nur 1 Versuch)</button><div id="fb"></div>`;
-  bindPhoto("ph1");bindPhoto("ph2");choice($("mq"));
-  $("go").onclick=async()=>{const de=$("de").value.trim(),la=$("la").value.trim(),m=chosen($("mq"));
-    if(!de||!la||m<0){toast("Bitte Namen und Frage 2 ausfüllen.");return}
+  bindPhoto("ph1");bindPhoto("ph2");
+  $("go").onclick=async()=>{const de=$("de").value.trim(),la=$("la").value.trim();
+    if(!de||!la){toast("Bitte deutschen und lateinischen Namen eingeben.");return}
     if(!$("ph1").files[0]||!$("ph2").files[0]){toast("Bitte beide Fotos machen.");return}
-    if(!p.bonus&&!$("pf").value.trim()){toast("Bitte die Pflegefrage beantworten.");return}
     if(!confirm("Wirklich abgeben?"))return;$("go").disabled=true;
     try{const u1=await photo($("ph1").files[0],"Posten "+p.id+" Knospe"),u2=await photo($("ph2").files[0],"Posten "+p.id+" Baum");
-      const pl=checkLat(la,t.la),pd=checkDe(de,t.de);const pm=m===mq.c?2:0;let pn=0,nbTxt="";
-      const r=[["Lateinisch: "+(pl===2?"richtig":pl===1?"Gattung richtig":"falsch")+" (Lösung: "+t.la+")",pl===2],["Deutsch: "+(pd?"richtig":"falsch")+" (Lösung: "+t.de[0]+")",pd>0],["Frage 2: "+mq.o[mq.c],pm>0]];
+      const pl=checkLat(la,t.la),pd=checkDe(de,t.de);let pn=0,nbTxt="";
+      const r=[["Lateinisch: "+(pl===2?"richtig":pl===1?"Gattung richtig":"falsch")+" (Lösung: "+t.la+")",pl===2],["Deutsch: "+(pd?"richtig":"falsch")+" (Lösung: "+t.de[0]+")",pd>0]];
       if(!p.bonus){if(hasNb){const nde=$("nde").value.trim(),nla=$("nla").value.trim();nbTxt=nde+" / "+nla;
           for(const n of t.nb){const [nl,nd]=n.split("|");const s=checkLat(nla,nl)+(checkDe(nde,nd.split(", "))?1:0);pn=Math.max(pn,Math.min(3,s))}
           r.push(["Nachbar: "+(pn>=2?"passt zu einem Baum im Kataster":"nicht gefunden"),pn>=2])}
         else{const c=+$("cnt").value;pn=Math.abs(c-(t.count||2))<=0?3:0;nbTxt="Anzahl "+c;r.push(["Anzahl: "+(pn?"richtig":"Lösung "+(t.count||2)),pn>0])}}
-      const auto=pl+pd+pm+pn+2;
-      const a=await save(p.id,{de,la,mq:m,nachbar:nbTxt,pflege:p.bonus?"":$("pf").value.trim(),fotos:[u1,u2],r,baum:t.nr},auto,!p.bonus);
+      const auto=pl+pd+pn+2;
+      const a=await save(p.id,{de,la,nachbar:nbTxt,fotos:[u1,u2],r,baum:t.nr},auto,false);
       vTree(p,false)}catch(e){alert(e.message);$("go").disabled=false}}}
 function shuffleIdx(n){const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function taskHebel(p){
@@ -446,6 +475,61 @@ function taskHebel(p){
       const r=[["Lateinisch: "+(pl===2?"richtig":pl?"Gattung richtig":"falsch")+" (Albizia julibrissin «Ombrella»)",pl===2],["Sorte «Ombrella» erkannt",ps>0],["Deutsch: "+(pd?"richtig":"falsch")+" (Seidenbaum, Schlafbaum)",pd>0],["Anzahl: "+c+" (Kataster: "+D.hebel.anzahl+")",pc>=3],["Familie: Hülsenfrüchtler",f===0],["Klimabaum",k===0]];
       const auto=pl+ps+pd+pc+(f===0?2:0)+(k===0?2:0)+1;
       await save("D",{de,la,anzahl:c,fq:f,kq:k,pflege:$("pf").value.trim(),fotos:[u],r},auto,true);vTree(p,true)}catch(e){alert(e.message);$("go").disabled=false}}}
+
+/* ---------- Unterwegs bestimmen ---------- */
+const WALK=(window.EXK_WALK||[]).map(x=>({nr:x[0],lat:x[1],lon:x[2],la:x[3],de:x[4]}));
+const walkDone=()=>ANS.filter(a=>a.post&&a.post.startsWith("u_"));
+const NEAR=22;
+function vWalk(){
+  const dn=walkDone();const doneSet=new Set(dn.map(a=>a.post.slice(2)));const wp=dn.reduce((s,a)=>s+a.auto_pts,0);
+  V.innerHTML=head("🔎 Unterwegs bestimmen",`Auf dem ganzen Weg stehen Bäume aus dem Baumkataster. Geht hin, bestimmt sie (deutsch + lateinisch) und holt Punkte: <b>bis 3 Punkte pro Baum</b>. Ziel: mindestens 15 Bäume.`)+`
+   <div class="card"><b>Bestimmt: ${dn.length} Bäume · ${wp} Punkte</b><div class="map" id="mp"></div><p class="small">Grau = noch offen, grün = von euch bestimmt, blau = ihr. Ein Baum öffnet sich, wenn ihr höchstens ${NEAR} m entfernt seid.</p></div>
+   <div id="wf"></div><h3>Nächste Bäume</h3><div id="wl"><p class="small">GPS sucht …</p></div>`;
+  const m=L.map("mp").setView(POS?[POS.lat,POS.lon]:[47.553,7.592],POS?17:14);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m);
+  const lay=L.layerGroup().addTo(m);const sel=L.layerGroup().addTo(m);const me=L.circleMarker([0,0],{radius:8,color:"#1f6fa8",fillColor:"#1f6fa8",fillOpacity:.9});let centered=!!POS;let openNr=null;
+  function draw(){lay.clearLayers();
+    const here=POS?WALK.map(t=>({...t,d:dist(POS.lat,POS.lon,t.lat,t.lon)})):WALK.map(t=>({...t,d:1e9}));
+    here.filter(t=>t.d<600||!POS).forEach(t=>{const ok=doneSet.has(t.nr);L.circleMarker([t.lat,t.lon],{radius:ok?6:7,color:ok?"#2f7a4a":"#555",weight:2,fillColor:ok?"#2f7a4a":"#bbb",fillOpacity:.8}).addTo(lay)
+      .on("click",()=>{if(TEST||(POS&&t.d-Math.min(POS.acc,20)<=NEAR))openForm(t);else toast(ok?"Schon bestimmt.":"Geht näher hin ("+fmtM(t.d)+").")})});
+    if(POS){me.setLatLng([POS.lat,POS.lon]).addTo(m);if(!centered){centered=true;m.setView([POS.lat,POS.lon],17)}}
+    const open=here.filter(t=>!doneSet.has(t.nr)).sort((a,b)=>a.d-b.d).slice(0,6);
+    if(!POS&&!TEST){$("wl").innerHTML='<p class="small">GPS sucht … Ohne Standort könnt ihr keine Bäume öffnen.</p>';return}
+    $("wl").innerHTML=open.map((t,i)=>{const near=TEST||t.d-Math.min(POS?POS.acc:99,20)<=NEAR;
+      return `<div class="wt ${near?"near":""}"><div style="font-size:1.4rem">🌳</div><div class="tx"><b>Baum ${t.nr}</b><br><span class="small">${POS?fmtM(t.d)+" entfernt":""}</span></div>${near?`<button class="btn inline" data-w="${t.nr}">Bestimmen</button>`:`<span class="small">🔒 näher hin</span>`}</div>`}).join("")||'<p class="small">In der Nähe sind alle Bäume bestimmt. Weiter auf der Route!</p>';
+    $("wl").querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>openForm(WALK.find(t=>t.nr===b.dataset.w)))}
+  function openForm(t){if(doneSet.has(t.nr)){toast("Diesen Baum habt ihr schon bestimmt.");return}openNr=t.nr;
+    sel.clearLayers();L.circleMarker([t.lat,t.lon],{radius:13,color:"#c0392b",weight:3,fillOpacity:0}).addTo(sel);m.setView([t.lat,t.lon],19);
+    $("wf").innerHTML=`<div class="card" style="border:2px solid var(--blue)"><h2>🌳 Baum ${esc(t.nr)}</h2><p class="small">Der rote Kreis auf der Karte zeigt den Baum. Stehen mehrere Bäume dort, nehmt den, der am nächsten beim Kreis steht. Schaut Rinde, Knospen, Wuchs und Früchte an.</p>
+      <label>Deutscher Name</label><input class="fld" id="wde" autocomplete="off"><label>Lateinischer Name (Gattung + Art)</label><input class="fld" id="wla" autocomplete="off">
+      ${photoField("wph","📷 Foto (freiwillig, z. B. Knospen)")}
+      <button class="btn primary" id="wgo">Prüfen (1 Versuch)</button><div id="wfb"></div></div>`;
+    bindPhoto("wph");$("wf").scrollIntoView({behavior:"smooth"});
+    $("wgo").onclick=async()=>{const de=$("wde").value.trim(),la=$("wla").value.trim();if(!de&&!la){toast("Bitte mindestens einen Namen eingeben.");return}
+      $("wgo").disabled=true;
+      try{let url=null;if($("wph").files[0])url=await photo($("wph").files[0],"Unterwegs "+t.nr);
+        const pl=checkLat(la,t.la),pd=checkDe(de,t.de)?1:0;const auto=pl+pd;
+        const r=[["Lateinisch: "+(pl===2?"richtig":pl===1?"Gattung richtig":"falsch"),pl===2],["Deutsch: "+(pd?"richtig":"falsch"),pd>0]];
+        await save("u_"+t.nr,{de,la,loesung_la:t.la,loesung_de:t.de[0],foto:url,r,baum:t.nr,lat:t.lat,lon:t.lon},auto,false);
+        doneSet.add(t.nr);
+        $("wf").innerHTML=`<div class="card"><div class="fb ${auto===3?"ok":auto?"half":"no"}"><b>${auto} von 3 Punkten.</b><br>Lösung: <b>${esc(t.de[0])}</b> · <i>${esc(t.la)}</i></div><p class="small">Die Art steht jetzt in eurer Artenliste. Weiter zum nächsten Baum!</p></div>`;draw()}
+      catch(e){alert(e.message);$("wgo").disabled=false}}}
+  MAPS.push(draw);draw();setTimeout(()=>m.invalidateSize(),200)}
+
+/* ---------- Artenliste zum Lernen ---------- */
+async function vListe(){
+  await refreshClaims();
+  const map=new Map();const add=(la,de,src,ok)=>{const k=latKey(la);if(!k||k.split(" ").length<2&&!/ /.test(la))return;const e=map.get(k)||{la,de:de||"",src:new Set(),ok:false};if(de&&!e.de)e.de=de;e.src.add(src);if(ok)e.ok=true;map.set(k,e)};
+  doneW("w_arten").filter(a=>a.status!=="abgelehnt").forEach(a=>add(a.data.la,a.data.de,"Wolfgottesacker",true));
+  walkDone().forEach(a=>add(a.data.loesung_la,a.data.loesung_de,"Unterwegs",a.auto_pts>=3));
+  postsFor(GRP).filter(p=>p.tree&&done(p.id)).forEach(p=>add(p.tree.la,p.tree.de[0],"Posten",true));
+  if(done("D"))add("Albizia julibrissin «Ombrella»","Seidenbaum","Hebelplatz",true);
+  CLAIMS.filter(c=>c.grp!==GRP).forEach(c=>add(c.art,"","andere Gruppe",false));
+  const list=[...map.values()].sort((a,b)=>a.la.localeCompare(b.la));
+  V.innerHTML=head("📚 Artenliste zum Lernen",`${list.length} Arten aus eurer Exkursion. Lernt sie für das QV: deutsch und lateinisch, Winterbild (Knospen, Rinde). Arten mit ✔ habt ihr richtig bestimmt.`)+
+   `<div class="card"><table class="timeline">${list.map(e=>`<tr><td>${e.ok?"✔":"·"}</td><td><i>${esc(e.la)}</i><br><span class="small">${esc(e.de||"deutschen Namen selbst nachschlagen")} · ${esc([...e.src].join(", "))}</span></td></tr>`).join("")||'<tr><td>Noch keine Arten. Los geht\'s!</td></tr>'}</table>
+   <button class="btn inline" id="cp">📋 Liste kopieren</button></div>`;
+  $("cp").onclick=()=>{const t=list.map(e=>e.la+"\t"+(e.de||"")).join("\n");try{navigator.clipboard.writeText(t);toast("Kopiert ✅")}catch(e){prompt("Kopieren:",t)}}}
 
 /* Ziel */
 function vZiel(){
@@ -483,12 +567,13 @@ function vBgMini(){
 function help(){clearMaps();
   const L=postsFor(GRP);const nxt=L.find(p=>stateOf(p,L)==="open"&&p.ph==="jagd");
   V.innerHTML=head("🆘 Hilfe","Probiert zuerst diese Tipps. Kommt ihr nicht weiter, ruft die Lehrperson an.")+`<div class="card">
-   <div class="rule"><div class="ic">📍</div><div><b>GPS:</b> Kurz ins Freie stehen, 30 Sekunden warten. App neu laden, wenn nötig. Der Fortschritt bleibt gespeichert.</div></div>
+   <div class="rule"><div class="ic">📍</div><div><b>GPS:</b> Weg von hohen Häusern ins Freie stehen, 30 Sekunden warten. Beim Handy «Genauer Standort» einschalten und den Stromsparmodus ausschalten. App offen lassen, Bildschirm nicht sperren. Neu laden geht jederzeit, der Fortschritt bleibt gespeichert. <a href="#" id="gh">Anleitung Standort erlauben</a></div></div>
    <div class="rule"><div class="ic">🗺️</div><div><b>Weg nicht gefunden:</b> Beim Posten auf «Route in Karten-App öffnen» tippen.${nxt?" Nächster Posten: <b>"+esc(nxt.t)+"</b>.":""}</div></div>
    <div class="rule"><div class="ic">🌳</div><div><b>Baum nicht gefunden:</b> Er steht genau beim Marker. Schaut auf Rinde, Knospen und Früchte. Bestimmungs-Apps sind erlaubt.</div></div>
    <div class="rule"><div class="ic">⏰</div><div><b>Zu spät:</b> Nach 10.40 Uhr direkt zum Botanischen Garten gehen.</div></div></div>
    <div class="card"><h2>Kommt ihr nicht weiter?</h2><label>Was ist das Problem?</label><textarea class="fld" id="msg"></textarea>
    <button class="btn red" id="call">📞 Lehrperson Abt anrufen (Teams)</button><div id="fb"></div></div>`;
+  $("gh").onclick=e=>{e.preventDefault();gpsHelp()};
   $("call").onclick=async()=>{const m=$("msg").value.trim()||"Hilfe";
     try{if(!LA.demo)await client().from("exk_help").upsert({event:EV,grp:GRP,msg:m,lat:POS&&POS.lat,lon:POS&&POS.lon,state:"offen",created_at:new Date().toISOString()})}catch(e){}
     if(D.teams){location.href="https://teams.microsoft.com/l/call/0/0?users="+encodeURIComponent(D.teams)}
@@ -507,7 +592,8 @@ async function teacher(){
    <div class="grid2"><div class="card"><h2>🗺️ Live-Karte</h2><div class="map big" id="tmap"></div><p class="small">Linie = gelaufene Route, Punkt = letzter Standort. Aktualisiert alle 20 Sekunden.</p></div>
    <div><div class="card"><h2>👥 Gruppen</h2><div id="tGr"></div></div><div class="card"><h2>🏆 Punkte</h2><div id="tRank"></div></div></div></div>
    <div class="card"><h2>✍️ Zu bewerten</h2><div class="tabs" id="rvTabs"><button data-f="open" class="on">Offen</button><button data-f="all">Alle</button></div><div id="tRv"></div></div>
-   <div class="card"><h2>🌿 Arten-Jagd Wolfgottesacker</h2><div id="tCl"></div></div>`;
+   <div class="card"><h2>🌿 Arten-Jagd Wolfgottesacker</h2><div id="tCl"></div></div>
+   <div class="card"><h2>📚 Artenliste der Klasse (zum Lernen)</h2><p class="small">Alle Arten aus Arten-Jagd (nicht abgelehnt), Posten und «Unterwegs bestimmen» (Lösung aus dem Kataster).</p><button class="btn inline" id="tLcp">📋 Liste kopieren (für Word/Excel)</button><div id="tL"></div></div>`;
   $("exp").onclick=e=>{e.preventDefault();const b=new Blob([JSON.stringify(TD,null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="exkursion-basel-"+new Date().toISOString().slice(0,10)+".json";a.click()};
   let filt="open";$("rvTabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{filt=b.dataset.f;$("rvTabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));drawRv()});
   tMap=L.map("tmap").setView([47.553,7.592],14);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(tMap);tLayers=L.layerGroup().addTo(tMap);
@@ -515,6 +601,7 @@ async function teacher(){
   pins.forEach(p=>L.marker([p[0],p[1]]).addTo(tMap).bindTooltip(p[2]));
   Object.entries(D.trees).forEach(([g,t])=>["A","B","C","E"].forEach(k=>L.circleMarker([t[k].lat,t[k].lon],{radius:5,color:GCOL[g],weight:2,fillOpacity:.2}).addTo(tMap).bindTooltip(D.groups[g]+" · "+k+": "+t[k].la)));
   async function tick(){try{await tLoad();drawMap();drawGr();drawRv(true);drawCl()}catch(e){console.warn(e)}}
+  $("tLcp").onclick=()=>{const t=(window._tl||[]).map(e=>e.la+"\t"+e.de).join("\n");try{navigator.clipboard.writeText(t);toast("Kopiert ✅")}catch(e){prompt("Kopieren:",t)}};
   window.drawRv=drawRv;await tick();setInterval(tick,20000);
   function drawMap(){tLayers.clearLayers();const by={};TD.tr.forEach(p=>(by[p.grp]=by[p.grp]||[]).push(p));
     Object.entries(by).forEach(([g,a])=>{L.polyline(a.map(p=>[p.lat,p.lon]),{color:GCOL[g]||"#333",weight:3,opacity:.7}).addTo(tLayers);const l=a[a.length-1];const min=Math.round((Date.now()-new Date(l.t))/60000);
@@ -523,16 +610,21 @@ async function teacher(){
     const hl=TD.help.filter(h=>h.state==="offen");$("tHelp").innerHTML=hl.map(h=>`<div class="fb no"><b>🆘 ${esc(D.groups[h.grp]||h.grp)}</b> (${hm(new Date(h.created_at))}): ${esc(h.msg)} <button class="btn inline" data-hd="${h.grp}">Erledigt</button></div>`).join("");
     $("tHelp").querySelectorAll("[data-hd]").forEach(b=>b.onclick=async()=>{await client().from("exk_help").delete().eq("event",EV).eq("grp",b.dataset.hd);tick()});
     const gs=Object.keys(D.groups).concat(TD.mem.some(m=>m.grp==="T")?["T"]:[]);
-    $("tGr").innerHTML=`<table><tr><th>Gruppe</th><th>Mitglieder</th><th>Letztes GPS</th><th>Posten</th><th>Arten</th></tr>${gs.map(g=>{const m=TD.mem.filter(x=>x.grp===g).map(x=>x.name).join(", ");
+    $("tGr").innerHTML=`<table><tr><th>Gruppe</th><th>Mitglieder</th><th>Letztes GPS</th><th>Posten</th><th>Arten</th><th>Unterwegs</th></tr>${gs.map(g=>{const m=TD.mem.filter(x=>x.grp===g).map(x=>x.name).join(", ");
       const tr=TD.tr.filter(p=>p.grp===g);const l=tr[tr.length-1];const min=l?Math.round((Date.now()-new Date(l.t))/60000):null;
       const ps=["w_platz","w_ablauf","w_wissen","A","B","C","D","E","ziel","bg_bonus","bg_mini"].filter(id=>TD.ans.some(a=>a.grp===g&&a.post===id));
-      return `<tr><td><span class="pill" style="background:${GCOL[g]};color:#fff">${esc(D.groups[g]||g)}</span></td><td>${esc(m)||"–"}</td><td>${l?`<span class="pill ${min>5?"r":"g"}">vor ${min} Min.</span> ±${l.acc||"?"} m`:"–"}</td><td>${ps.join(", ")||"–"}</td><td>${TD.ans.filter(a=>a.grp===g&&a.post==="w_arten").length}</td></tr>`}).join("")}</table>`;
+      return `<tr><td><span class="pill" style="background:${GCOL[g]};color:#fff">${esc(D.groups[g]||g)}</span></td><td>${esc(m)||"–"}</td><td>${l?`<span class="pill ${min>5?"r":"g"}">vor ${min} Min.</span> ±${l.acc||"?"} m`:"–"}</td><td>${ps.join(", ")||"–"}</td><td>${TD.ans.filter(a=>a.grp===g&&a.post==="w_arten").length}</td><td>${TD.ans.filter(a=>a.grp===g&&a.post.startsWith("u_")).length}</td></tr>`}).join("")}</table>`;
     const rk=gs.map(g=>({g,p:TD.ans.filter(a=>a.grp===g&&a.status!=="abgelehnt").reduce((s,a)=>s+(a.lp_pts!=null?a.lp_pts:a.auto_pts),0)})).sort((a,b)=>b.p-a.p);
     $("tRank").innerHTML=rk.map((r,i)=>`<div class="item"><div class="ic">${["🥇","🥈","🥉"][i]||"🌱"}</div><div class="tx"><b>${esc(D.groups[r.g]||r.g)}</b></div><div class="st">${r.p} Pkt.</div></div>`).join("")}
-  function drawCl(){const by={};TD.ans.filter(a=>a.post==="w_arten").forEach(a=>(by[a.grp]=by[a.grp]||[]).push(a));
+  function drawList(){const m=new Map();const add=(la,de)=>{const k=latKey(la);if(!k)return;const e=m.get(k)||{la,de:""};if(de&&!e.de)e.de=de;m.set(k,e)};
+    TD.ans.forEach(a=>{const d=a.data||{};if(a.status==="abgelehnt")return;if(a.post==="w_arten")add(d.la,d.de);else if(a.post.startsWith("u_"))add(d.loesung_la,d.loesung_de)});
+    Object.values(D.trees).forEach(t=>["A","B","C","E"].forEach(k=>{if(TD.ans.some(a=>a.data&&a.data.baum===t[k].nr))add(t[k].la,t[k].de[0])}));
+    const l=[...m.values()].sort((a,b)=>a.la.localeCompare(b.la));window._tl=l;
+    $("tL").innerHTML=`<p><b>${l.length} Arten</b></p><div class="small">${l.map(e=>"<i>"+esc(e.la)+"</i> – "+esc(e.de)).join("<br>")}</div>`}
+  function drawCl(){drawList();const by={};TD.ans.filter(a=>a.post==="w_arten").forEach(a=>(by[a.grp]=by[a.grp]||[]).push(a));
     $("tCl").innerHTML=Object.entries(by).map(([g,a])=>`<p><b style="color:${GCOL[g]}">${esc(D.groups[g]||g)} (${a.length})</b>: ${a.map(x=>esc(x.data.de)+" <i>"+esc(x.data.la)+"</i>"+(x.status==="abgelehnt"?" ❌":"")).join(" · ")}</p>`).join("")||'<p class="small">Noch keine Meldungen.</p>'}
   function drawRv(keep){const box=$("tRv");if(keep&&box.contains(document.activeElement))return;
-    const list=TD.ans.filter(a=>filt==="all"?a.post!=="regeln":a.status==="prüfen").slice().reverse();
+    const list=TD.ans.filter(a=>filt==="all"?a.post!=="regeln"&&!a.post.startsWith("u_"):a.status==="prüfen").slice().reverse();
     box.innerHTML=list.map(a=>{const d=a.data||{};const fotos=[d.foto,...(d.fotos||[])].filter(Boolean);
       const body=Object.entries(d).filter(([k])=>!["foto","fotos","r","lat","lon","ref","baum","mq","fq","kq","antworten","reihenfolge"].includes(k)).map(([k,v])=>`<div><b>${esc(k)}:</b> ${esc(Array.isArray(v)?v.join(" · "):v)}</div>`).join("");
       const auto=(d.r||[]).map(x=>(x[1]?"✅ ":"❌ ")+esc(x[0])).join("<br>");
