@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Exkursion Basel – Arten-Jagd und Baum-Schnitzeljagd</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#eef3ea;--card:#fff;--ink:#1d2b22;--muted:#5d6b61;--green:#2f7a4a;--green-l:#dcefe2;--red:#b04a4a;--red-l:#f7dede;--yel:#d9a400;--yel-l:#fff2c2;--blue:#1f6fa8;--blue-l:#dcebf6;--line:#cfdad1}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:680px;margin:0 auto;padding:12px 12px 110px}
+.wrap.wide{max-width:1250px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+a.back,.who a{color:var(--blue);text-decoration:none;font-size:.95rem}
+.who{display:flex;gap:10px;align-items:center;font-size:.9rem}
+.who span{background:#fff;border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-weight:600}
+h1{font-size:1.4rem;margin:.5rem 0 .2rem}
+h2{font-size:1.15rem;margin:0 0 .5rem}
+h3{font-size:1rem;margin:.8rem 0 .3rem}
+.sub{color:var(--muted);margin:0 0 .8rem}
+.card{background:var(--card);border-radius:16px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.07);margin-bottom:12px}
+.btn{display:block;width:100%;text-align:center;padding:12px 14px;margin:8px 0;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:1rem;color:var(--ink);cursor:pointer;min-height:48px;font-family:inherit;font-weight:600}
+.btn.primary{background:var(--green);color:#fff;border-color:var(--green)}
+.btn.blue{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn.red{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.inline{display:inline-block;width:auto;padding:7px 12px;min-height:38px;margin:3px 4px 3px 0;font-size:.9rem}
+.btn:disabled{opacity:.5;cursor:default}
+.item{display:flex;gap:10px;align-items:center;background:#fff;border-radius:14px;padding:12px;margin:8px 0;border:2px solid transparent;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.item .ic{font-size:1.7rem;width:38px;text-align:center}
+.item .tx{flex:1}.item .tx b{display:block}
+.item .st{font-size:.8rem;font-weight:700;white-space:nowrap}
+.item.done{border-color:var(--green);background:#f4fbf6}
+.item.lock{opacity:.55}
+.item.next{border-color:var(--blue)}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input.fld,textarea.fld,select.fld{width:100%;font-size:1.05rem;padding:11px;border:1.5px solid var(--line);border-radius:12px;font-family:inherit;background:#fff}
+textarea.fld{min-height:80px}
+.opt{display:block;width:100%;text-align:left;padding:11px 12px;margin:6px 0;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:.98rem;cursor:pointer;font-family:inherit}
+.opt.on{border-color:var(--blue);background:var(--blue-l)}
+.opt.ok{border-color:var(--green);background:var(--green-l)}
+.opt.no{border-color:var(--red);background:var(--red-l)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg .opt{flex:1;min-width:120px;text-align:center}
+.fb{padding:11px 13px;border-radius:12px;margin-top:10px;font-size:.95rem}
+.fb.ok{background:var(--green-l)}.fb.no{background:var(--red-l)}.fb.half{background:var(--yel-l)}.fb.info{background:var(--blue-l)}
+.small{font-size:.85rem;color:var(--muted)}
+.hidden{display:none!important}
+.pill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:.78rem;font-weight:700;background:var(--blue-l);color:var(--blue);margin:2px 4px 2px 0}
+.pill.g{background:var(--green-l);color:var(--green)}.pill.r{background:var(--red-l);color:var(--red)}.pill.y{background:var(--yel-l);color:#7a5c00}
+.map{height:300px;border-radius:14px;overflow:hidden;margin:8px 0;z-index:0}
+.map.big{height:62vh}
+.dist{font-size:1.6rem;font-weight:800;text-align:center;margin:4px 0}
+.photos{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.photos img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:999;display:flex;gap:8px;width:min(660px,94vw)}
+.fab .btn{margin:0;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.gps{position:fixed;bottom:calc(72px + env(safe-area-inset-bottom));right:10px;z-index:1000;font-size:.75rem;padding:4px 9px;border-radius:20px;background:#fff;border:1px solid var(--line);font-weight:700}
+.gps.on{color:var(--green)}.gps.off{color:var(--red)}
+.sort li{list-style:none;display:flex;gap:6px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:8px;margin:6px 0}
+.sort{padding:0;margin:0}.sort li span{flex:1}.sort li button{font-size:1.1rem;width:40px;height:38px;border-radius:10px;border:1px solid var(--line);background:#f6f8f6}
+.sort li.ok{border-color:var(--green);background:var(--green-l)}.sort li.no{border-color:var(--red);background:var(--red-l)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:.78rem;padding:3px 8px;border-radius:16px;background:#f0f2ef;border:1px solid var(--line)}
+.chip.mine{background:var(--green-l);border-color:var(--green)}
+table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+.rule{display:flex;gap:10px;align-items:flex-start;margin:8px 0}.rule .ic{font-size:1.5rem}
+.auth{position:fixed;inset:0;background:rgba(20,30,25,.55);display:flex;align-items:center;justify-content:center;z-index:2000;padding:14px}
+.auth .card{max-width:420px;width:100%}
+.tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1;padding:9px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-weight:600;font-family:inherit}.tabs button.on{border-color:var(--green);background:var(--green-l)}
+.msg{padding:9px 11px;border-radius:10px;margin:8px 0}.msg.err{background:var(--red-l)}
+.banner{background:var(--yel-l);padding:8px 10px;border-radius:10px;margin:6px 0;font-size:.88rem}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.rv{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:#fff}
+.rv img{width:110px;height:110px;object-fit:cover;border-radius:8px;margin:2px}
+.timeline td:first-child{white-space:nowrap;font-weight:700}
+</style>
+</head>
+<body>
+<div class="gps off hidden" id="gps">GPS aus</div>
+<div class="wrap" id="app">
+  <div class="top"><a class="back" href="../">← Alle Apps</a><div class="who" id="who"></div></div>
+  <div id="view"><p class="small">Lädt …</p></div>
+</div>
+<div class="fab hidden" id="fab">
+  <button class="btn" id="fabHome">🏠 Übersicht</button>
+  <button class="btn red" id="fabHelp">🆘 Hilfe</button>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="../belagsaufbau/assets/config.js"></script>
+<script>window.LA_KLASSE="GLZ24A";</script>
+<script src="core.js"></script>
+<script src="data.js"></script>
+<script>
+"use strict";
+const D=window.EXK_DATA, EV=D.event;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const QS=new URLSearchParams(location.search);
+const TEST=QS.has("test");
+let ME=null, GRP=null, ANS=[], CLAIMS=[], POS=null, MAPS=[];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- Supabase-Zugriff ---------- */
+function client(){return LA.sb()}
+async function q(p){const {data,error}=await p;if(error)throw new Error(error.message);return data}
+
+/* ---------- Hilfsfunktionen ---------- */
+const nrm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ß/g,"ss").replace(/["'«»‘’“”]/g," ").replace(/\b(subsp|var|ssp|cv)\b\.?/g," ").replace(/[×]/g," x ").replace(/[^a-z0-9 -]/g," ").replace(/\s+/g," ").trim();
+function latKey(s){const t=nrm(s).replace(/-/g," ").split(" ").filter(w=>w&&w!=="x");return t.slice(0,2).join(" ")}
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;const d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
+const close=(a,b,tol)=>a&&b&&(a===b||lev(a,b)<=tol);
+function checkLat(ans,target){const a=latKey(ans).split(" "),t=latKey(target).split(" ");let p=0;if(close(a[0],t[0],1))p++;if(t[1]&&close(a[1],t[1],1))p++;return p} // 0..2
+function checkDe(ans,list){const a=nrm(ans).replace(/-/g,"");if(!a)return 0;for(const n of list){const b=nrm(n).replace(/-/g,"");if(close(a,b,2)||a.includes(b)&&b.length>4)return 2}return 0}
+function dist(a,b,c,d){const x=(d-b)*Math.cos((a+c)/2*Math.PI/180)*111320,y=(c-a)*110540;return Math.hypot(x,y)}
+const fmtM=m=>m>=1000?(m/1000).toFixed(1)+" km":Math.round(m)+" m";
+const now=()=>new Date();
+const hm=d=>d.toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit"});
+const todayAt=(h,m)=>{const d=new Date();d.setHours(h,m,0,0);return d};
+
+/* ---------- Posten-Definition pro Gruppe ---------- */
+function postsFor(g){
+  const t=D.trees[g]||D.trees.G1;
+  return [
+    {id:"regeln",ph:"start",ic:"🤝",t:"Regeln und Start",d:"Alle machen mit"},
+    {id:"w_platz",ph:"wolf",ic:"🧑‍🏫",t:"QV-Prüfungsplatz",d:"Mit der Lehrperson, 10 Minuten"},
+    {id:"w_arten",ph:"wolf",ic:"🌿",t:"Arten-Jagd",d:"So viele verschiedene Arten wie möglich"},
+    {id:"w_ablauf",ph:"wolf",ic:"✂️",t:"Strauchschnitt: Ablauf",d:"10 Schritte richtig ordnen"},
+    {id:"w_wissen",ph:"wolf",ic:"🧠",t:"Pflege & Unterhalt: Wissen",d:"5 Fragen + eure Prüfungstipps"},
+    {id:"A",ph:"jagd",ic:"🌳",t:"Posten 1 · "+t.A.ort,d:"Euer Baum",tree:t.A},
+    {id:"B",ph:"jagd",ic:"🌳",t:"Posten 2 · "+t.B.ort,d:"Euer Baum",tree:t.B},
+    {id:"C",ph:"jagd",ic:"⛪",t:"Posten 3 · "+t.C.ort,d:"Euer Baum",tree:t.C},
+    {id:"D",ph:"jagd",ic:"🌸",t:"Posten 4 · Hebelplatz",d:"Die Seidenbäume – alle Gruppen",hebel:true},
+    {id:"E",ph:"jagd",ic:"⭐",t:"Bonus · "+t.E.ort,d:"Nur wenn ihr vor 10.35 Uhr beim Hebelplatz fertig seid",tree:t.E,bonus:true},
+    {id:"ziel",ph:"bg",ic:"🏁",t:"Ziel: Botanischer Garten",d:"Einchecken bis 11.00 Uhr"},
+    {id:"bg_bonus",ph:"bg",ic:"🌴",t:"Bonus im Gewächshaus",d:"Für alle, die vor 11.00 Uhr da sind",bonus:true},
+    {id:"bg_mini",ph:"bg",ic:"🪴",t:"Mini-Auftrag Gewächshaus",d:"Ab 11.00 Uhr, 10 Minuten"}
+  ]}
+const PH={start:"Start · Bahnhof SBB",wolf:"Wolfgottesacker",jagd:"Baum-Schnitzeljagd",bg:"Botanischer Garten"};
+const done=id=>ANS.some(a=>a.post===id);
+const doneW=id=>ANS.filter(a=>a.post===id);
+
+/* ---------- GPS-Tracking ---------- */
+const TR={watch:null,last:null,sent:0,queue:store.get("exk:q",[]),lock:null};
+function gpsBadge(){const b=$("gps");b.classList.remove("hidden");if(POS){b.className="gps on";b.textContent="📍 GPS ±"+Math.round(POS.acc)+" m"}else{b.className="gps off";b.textContent="📍 GPS aus – tippen"}b.onclick=startGps}
+async function wake(){try{if("wakeLock" in navigator&&!TR.lock){TR.lock=await navigator.wakeLock.request("screen");TR.lock.addEventListener("release",()=>TR.lock=null)}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){wake();flush()}});
+function startGps(){
+  if(!("geolocation" in navigator)){alert("Dieses Gerät hat kein GPS im Browser.");return}
+  if(TR.watch!=null)return;
+  TR.watch=navigator.geolocation.watchPosition(p=>{
+    POS={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||99,t:Date.now()};gpsBadge();
+    const L=TR.last;const moved=!L||dist(L.lat,L.lon,POS.lat,POS.lon)>15;const age=!L||Date.now()-L.t>20000;
+    if(GRP&&(moved||age)&&POS.acc<120){TR.last=POS;TR.queue.push({lat:POS.lat,lon:POS.lon,acc:Math.round(POS.acc),t:new Date().toISOString()});store.set("exk:q",TR.queue);flush()}
+    MAPS.forEach(f=>{try{f()}catch(e){}});
+  },e=>{POS=null;gpsBadge();if(e.code===1)toast("Standort nicht erlaubt. Bitte in den Einstellungen für den Browser erlauben.")},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+  wake();
+}
+let flushing=false;
+async function flush(){if(flushing||!TR.queue.length||!GRP||LA.demo)return;flushing=true;
+  try{const rows=TR.queue.slice(0,50).map(r=>({event:EV,grp:GRP,lat:r.lat,lon:r.lon,acc:r.acc,t:r.t}));
+    await q(client().from("exk_track").insert(rows));TR.queue.splice(0,rows.length);store.set("exk:q",TR.queue)}catch(e){console.warn(e)}
+  flushing=false}
+setInterval(flush,30000);
+
+/* ---------- Daten laden / speichern ---------- */
+async function loadAll(){
+  if(LA.demo){ANS=store.get("exk:demoAns",[]);CLAIMS=store.get("exk:demoClaims",[]);return}
+  ANS=await q(client().from("exk_answers").select("*").eq("event",EV).eq("grp",GRP).order("created_at"));
+  CLAIMS=await q(client().from("exk_claims").select("art,art_norm,grp").eq("event",EV));
+}
+async function save(post,data,auto,needLp){
+  const row={event:EV,grp:GRP,post,data,auto_pts:auto,status:needLp?"prüfen":"auto",user_name:ME.name};
+  if(LA.demo){row.id=LA.uuid();row.created_at=new Date().toISOString();ANS.push(row);store.set("exk:demoAns",ANS);return row}
+  const r=await q(client().from("exk_answers").insert(row).select().single());ANS.push(r);return r}
+async function photo(file,ctx){const r=await LA.photo(file,ctx,GRP,ctx);return r.data.url}
+
+/* ---------- Ansichten ---------- */
+const V=$("view");
+function toast(m){const t=document.createElement("div");t.className="fb info";t.style.cssText="position:fixed;top:44px;left:50%;transform:translateX(-50%);z-index:3000;max-width:90vw;box-shadow:0 2px 8px rgba(0,0,0,.2)";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3500)}
+function clearMaps(){MAPS=[]}
+function pts(){return ANS.reduce((s,a)=>s+(a.status==="abgelehnt"?0:(a.lp_pts!=null?a.lp_pts:a.auto_pts)),0)}
+
+async function boot(){
+  await LA.requireLogin();LA.who($("who"));ME=LA.user;
+  if(ME.role==="teacher"&&!QS.has("lernende")){return teacher()}
+  if(!LA.demo){try{const m=await q(client().from("exk_members").select("grp").eq("event",EV).eq("user_id",ME.id).maybeSingle());GRP=m&&m.grp}catch(e){V.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';return}}
+  else GRP=store.get("exk:grp",null);
+  if(!GRP)return chooseGroup();
+  await loadAll();gpsBadge();startGps();$("fab").classList.remove("hidden");
+  $("fabHome").onclick=home;$("fabHelp").onclick=help;
+  if(!done("regeln"))return openPost("regeln");home();
+}
+
+async function chooseGroup(){
+  let mem=[];if(!LA.demo){try{mem=await q(client().from("exk_members").select("grp,name").eq("event",EV))}catch(e){}}
+  const groups=Object.entries(D.groups).concat(ME.role==="teacher"?[["T","Testgruppe Lehrperson"]]:[]);
+  V.innerHTML=`<h1>🌳 Exkursion Basel</h1><p class="sub">${esc(D.datum)} · Wählt eure Gruppe. Alle in der Gruppe wählen die gleiche.</p>
+   ${groups.map(([k,n])=>{const m=mem.filter(x=>x.grp===k).map(x=>x.name);return `<div class="item" data-g="${k}"><div class="ic">👥</div><div class="tx"><b>${esc(n)}</b><span class="small">${m.length?esc(m.join(", ")):"noch niemand"}</span></div><div class="st">${m.length}/3</div></div>`}).join("")}`;
+  V.querySelectorAll("[data-g]").forEach(el=>el.onclick=async()=>{
+    const g=el.dataset.g;if(!confirm("In "+(D.groups[g]||"Testgruppe")+" eintreten?"))return;
+    try{if(LA.demo)store.set("exk:grp",g);else await q(client().from("exk_members").upsert({event:EV,user_id:ME.id,grp:g,name:ME.name}));GRP=g;boot()}catch(e){alert(e.message)}})
+}
+
+function timeline(){return `<table class="timeline"><tr><td>07.30</td><td>Bahnhof SBB: Start, Regeln, GPS</td></tr><tr><td>07.40</td><td>Tram 10/11 bis M-Parc, 10 Min. zu Fuss</td></tr><tr><td>08.00</td><td>Wolfgottesacker: QV-Prüfungsplatz, dann Arten-Jagd</td></tr><tr><td>09.10</td><td>Start Schnitzeljagd (Tram 10/11 bis Bahnhof SBB erlaubt)</td></tr><tr><td>10.35</td><td>Spätestens jetzt beim Hebelplatz</td></tr><tr><td>11.00</td><td>Alle im Botanischen Garten, Mini-Auftrag</td></tr><tr><td>11.20</td><td>Gemeinsamer Abschluss</td></tr></table>`}
+
+function stateOf(p,list){
+  if(done(p.id))return "done";
+  if(p.id==="bg_mini"&&!TEST&&now()<todayAt(10,58))return "lock";
+  if(p.id==="bg_bonus"&&!done("ziel"))return "lock";
+  if(p.ph==="jagd"&&!p.bonus){const prev=list.filter(x=>x.ph==="jagd"&&!x.bonus);const i=prev.indexOf(p);if(i>0&&!done(prev[i-1].id))return "lock"}
+  if(p.id==="E"&&!done("D"))return "lock";
+  return "open"}
+
+function home(){clearMaps();
+  const L=postsFor(GRP);let html=`<h1>🌳 Exkursion Basel</h1><p class="sub">${esc(D.groups[GRP]||"Testgruppe")} · <b>${pts()} Punkte</b>${TEST?' · <span class="pill y">Testmodus</span>':""}</p>`;
+  if(!POS)html+=`<div class="fb no"><b>📍 GPS ist aus.</b> Tippt oben rechts auf «GPS aus» und erlaubt den Standort. Lasst die App während der Exkursion offen.</div>`;
+  const late=now()>todayAt(10,40)&&!done("D");
+  if(late&&!TEST)html+=`<div class="fb no"><b>⏰ Es ist nach 10.40 Uhr.</b> Lasst die restlichen Posten aus und geht direkt zum Botanischen Garten (Spalengraben 8).</div>`;
+  let ph="";let next=null;
+  for(const p of L){if(p.ph!==ph){ph=p.ph;html+=`<h3>${esc(PH[ph])}</h3>`}
+    const s=stateOf(p,L);if(s==="open"&&!next&&p.id!=="w_arten")next=p.id;
+    const n=p.id==="w_arten"?doneW("w_arten").length:0;
+    html+=`<div class="item ${s==="done"?"done":s==="lock"?"lock":""} ${next===p.id?"next":""}" data-p="${p.id}"><div class="ic">${p.ic}</div><div class="tx"><b>${esc(p.t)}</b><span class="small">${esc(p.d)}</span></div><div class="st">${p.id==="w_arten"?n+" Arten":s==="done"?"✅":s==="lock"?"🔒":"→"}</div></div>`}
+  html+=`<div class="card"><h2>⏱️ Zeitplan</h2>${timeline()}</div>`;
+  V.innerHTML=html;
+  V.querySelectorAll("[data-p]").forEach(el=>el.onclick=()=>{const p=L.find(x=>x.id===el.dataset.p);const s=stateOf(p,L);
+    if(s==="lock"){toast(p.id==="bg_mini"?"Der Mini-Auftrag startet um 11.00 Uhr.":p.id==="bg_bonus"?"Zuerst im Botanischen Garten einchecken.":"Zuerst den vorherigen Posten lösen.");return}openPost(p.id)});
+  window.scrollTo(0,0)}
+
+function openPost(id){clearMaps();const p=postsFor(GRP).find(x=>x.id===id);
+  if(id==="regeln")return vRegeln();
+  if(id==="w_platz")return vPlatz();
+  if(id==="w_arten")return vArten();
+  if(id==="w_ablauf")return vAblauf();
+  if(id==="w_wissen")return vWissen();
+  if(id==="D")return vTree(p,true);
+  if(p.tree)return vTree(p,false);
+  if(id==="ziel")return vZiel();
+  if(id==="bg_bonus")return vBgBonus();
+  if(id==="bg_mini")return vBgMini();
+}
+function head(t,sub){return `<h1>${t}</h1>${sub?`<p class="sub">${sub}</p>`:""}`}
+function photoField(id,lbl){return `<label>${lbl}</label><input type="file" accept="image/*" capture="environment" id="${id}" class="fld"><div class="photos" id="${id}_pv"></div>`}
+function bindPhoto(id){const f=$(id);f.onchange=()=>{const pv=$(id+"_pv");pv.innerHTML="";[...f.files].forEach(x=>{const i=document.createElement("img");i.src=URL.createObjectURL(x);pv.appendChild(i)})}}
+function choice(box,multi){box.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(!multi)box.querySelectorAll(".opt").forEach(x=>x.classList.remove("on"));b.classList.toggle("on")})}
+const chosen=box=>{const b=box.querySelector(".opt.on");return b?+b.dataset.i:-1};
+
+/* Regeln */
+function vRegeln(){
+  V.innerHTML=head("🤝 Willkommen zur Exkursion!","Lest die Regeln zusammen. Erst dann geht es los.")+`<div class="card">
+   <div class="rule"><div class="ic">🙌</div><div><b>Danke fürs Mitmachen!</b><br>Eine Exkursion ist nicht selbstverständlich. Ihr habt in diesem Semester viel gearbeitet. Wenn ihr heute gut mitmacht, machen wir gerne wieder eine.</div></div>
+   <div class="rule"><div class="ic">👥</div><div><b>Alle machen mit.</b> Jede Person hat eine Aufgabe (Fotos, Bestimmen, Lesen, Navigieren). Die Gruppe bleibt immer zusammen.</div></div>
+   <div class="rule"><div class="ic">📱</div><div><b>App offen lassen, GPS an.</b> Die Lehrperson sieht, wo ihr seid. Bildschirm nicht sperren. Powerbank dabei?</div></div>
+   <div class="rule"><div class="ic">🔍</div><div><b>Bestimmen immer deutsch und lateinisch.</b> Bestimmungs-Apps sind erlaubt. Die Punkte gibt es aber für das, was nur vor Ort zu sehen ist.</div></div>
+   <div class="rule"><div class="ic">🚦</div><div><b>Sicherheit:</b> Strassen nur auf dem Fussgängerstreifen queren. Auf dem Friedhof leise und respektvoll sein, nicht auf Gräber treten, nichts abschneiden.</div></div>
+   <div class="rule"><div class="ic">🆘</div><div><b>Bei Problemen</b> unten auf «Hilfe» tippen. Kommt ihr nicht weiter, ruft ihr die Lehrperson über Teams an.</div></div>
+   <div class="rule"><div class="ic">⏰</div><div><b>Um 11.00 Uhr</b> sind alle im Botanischen Garten. Abschluss um 11.20 Uhr. Znüni bringt ihr selbst mit.</div></div>
+   <label><input type="checkbox" id="ok1"> Wir haben die Regeln gelesen und machen alle mit.</label>
+   <label>Wer ist heute in der Gruppe?</label><input class="fld" id="names" placeholder="Vornamen, durch Komma getrennt">
+   <button class="btn primary" id="go">Los geht's</button></div>`;
+  $("go").onclick=async()=>{if(!$("ok1").checked){toast("Bitte zuerst bestätigen.");return}if($("names").value.trim().length<3){toast("Bitte eure Vornamen eintragen.");return}
+    try{await save("regeln",{namen:$("names").value.trim()},0,false);startGps();home()}catch(e){alert(e.message)}}}
+
+/* Prüfungsplatz */
+function vPlatz(){
+  V.innerHTML=head("🧑‍🏫 QV-Prüfungsplatz","Pflege und Unterhalt (Pos. 3.2): 120 Minuten im Februar/März, Gehölze im unbelaubten Zustand.")+`<div class="card">
+   <p>Schaut euch den Prüfungsplatz mit der Lehrperson an. Stellt euch vor, ihr habt hier im Februar eure Prüfung.</p>
+   ${photoField("ph1","📷 Foto vom Prüfungsplatz")}
+   <label>Welche 3 Pflegearbeiten erwartet ihr hier? Begründet kurz.</label><textarea class="fld" id="t1" placeholder="1. …&#10;2. …&#10;3. …"></textarea>
+   <label>Was macht ihr in den ersten 5 Minuten der Prüfung?</label><textarea class="fld" id="t2"></textarea>
+   <button class="btn primary" id="go">Abgeben</button><p class="small">Die Lehrperson bewertet (max. 4 Punkte).</p></div>`;
+  bindPhoto("ph1");
+  $("go").onclick=async()=>{const b=$("go");if($("t1").value.trim().length<10){toast("Bitte die 3 Pflegearbeiten notieren.");return}b.disabled=true;
+    try{let url=null;if($("ph1").files[0])url=await photo($("ph1").files[0],"Prüfungsplatz");
+      await save("w_platz",{foto:url,arbeiten:$("t1").value.trim(),start:$("t2").value.trim()},0,true);toast("Gespeichert ✅");home()}catch(e){alert(e.message);b.disabled=false}}}
+
+/* Arten-Jagd */
+function inWolf(){if(!POS)return false;const b=D.wolf.box;const m=0.0004;return POS.lat>b[0]-m&&POS.lat<b[1]+m&&POS.lon>b[2]-m&&POS.lon<b[3]+m}
+async function refreshClaims(){if(LA.demo)return;try{CLAIMS=await q(client().from("exk_claims").select("art,art_norm,grp").eq("event",EV))}catch(e){}}
+function strRef(lat){const k=nrm(lat);if(D.str[latKey(lat)])return D.str[latKey(lat)];const g=k.split(" ")[0];if(D.str[g])return D.str[g];
+  const two=latKey(lat);for(const key in D.str){if(two.startsWith(key))return D.str[key]}return null}
+function vArten(){
+  const mine=doneW("w_arten");
+  V.innerHTML=head("🌿 Arten-Jagd Wolfgottesacker","Findet so viele <b>verschiedene</b> Arten wie möglich. Ist eine Art schon von einer anderen Gruppe gemeldet, ist sie gesperrt.")+`
+  <div class="card"><b>Eure Arten: ${mine.length}</b> · <span class="small">Pro Art: deutsch + lateinisch + Foto. Bei <b>Sträuchern</b> zusätzlich Wuchsform, Blüte am ein- oder mehrjährigen Holz und Schnittempfehlung.</span>
+   <div class="chips" style="margin-top:8px">${mine.map(a=>`<span class="chip mine">${esc(a.data.de)} <i>${esc(a.data.la)}</i></span>`).join("")||'<span class="small">noch keine</span>'}</div></div>
+  <div class="card" id="frm">
+   ${!inWolf()&&!TEST?'<div class="fb half">📍 Ihr seid noch nicht im Wolfgottesacker (oder GPS ungenau). Melden geht nur vor Ort.</div>':""}
+   ${photoField("ph","📷 Foto der Pflanze (Knospen, Rinde oder ganze Pflanze)")}
+   <label>Was ist es?</label><div class="seg" id="typ">${["Baum","Strauch","Nadelgehölz","Kletterpflanze","Staude/Gras","Bodendecker"].map((x,i)=>`<button class="opt" data-i="${i}">${x}</button>`).join("")}</div>
+   <label>Deutscher Name</label><input class="fld" id="de" autocomplete="off">
+   <label>Lateinischer Name (Gattung + Art)</label><input class="fld" id="la" autocomplete="off" placeholder="z. B. Cornus mas">
+   <div id="strBox" class="hidden">
+    <label>Wuchsform</label><div class="seg" id="wuchs">${["basiton","mesoton","akroton"].map((x,i)=>`<button class="opt" data-i="${i}">${x}</button>`).join("")}</div>
+    <label>Blüht der Strauch am …</label><div class="seg" id="holz"><button class="opt" data-i="0">einjährigen Holz<br><span class="small">(diesjähriger Trieb)</span></button><button class="opt" data-i="1">mehrjährigen Holz<br><span class="small">(vorjährige und ältere Triebe)</span></button></div>
+    <label>Schnittempfehlung</label><div id="schnitt">${["Starker Rückschnitt im Februar/März","Schnitt nach der Blüte (auslichten)","Kein regelmässiger Schnitt nötig, nur pflegen"].map((x,i)=>`<button class="opt" data-i="${i}">${x}</button>`).join("")}</div>
+   </div>
+   <button class="btn primary" id="go">Art melden</button><div id="fb"></div></div>
+  <div class="card"><h2>🔒 Schon gemeldet (alle Gruppen)</h2><div class="chips" id="cl"></div><button class="btn inline" id="rf">↻ Aktualisieren</button></div>`;
+  bindPhoto("ph");["typ","wuchs","holz","schnitt"].forEach(id=>choice($(id)));
+  $("typ").querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>$("strBox").classList.toggle("hidden",chosen($("typ"))!==1)));
+  const showCl=()=>{$("cl").innerHTML=CLAIMS.map(c=>`<span class="chip ${c.grp===GRP?"mine":""}">${esc(c.art)}</span>`).join("")||'<span class="small">noch keine</span>'};
+  refreshClaims().then(showCl);showCl();$("rf").onclick=()=>refreshClaims().then(showCl);
+  MAPS.push(()=>{});
+  $("go").onclick=async()=>{
+    const fb=$("fb");fb.innerHTML="";const typ=chosen($("typ")),de=$("de").value.trim(),la=$("la").value.trim();
+    if(!inWolf()&&!TEST){fb.innerHTML='<div class="fb no">Melden geht nur im Wolfgottesacker.</div>';return}
+    if(!$("ph").files[0]){fb.innerHTML='<div class="fb no">Bitte zuerst ein Foto machen.</div>';return}
+    if(typ<0||!de||latKey(la).split(" ").length<2){fb.innerHTML='<div class="fb no">Bitte Typ, deutschen und lateinischen Namen (Gattung + Art) eingeben.</div>';return}
+    let w=-1,h=-1,s=-1;if(typ===1){w=chosen($("wuchs"));h=chosen($("holz"));s=chosen($("schnitt"));if(w<0||h<0||s<0){fb.innerHTML='<div class="fb no">Bei Sträuchern: Wuchsform, Holz und Schnittempfehlung auswählen.</div>';return}}
+    const key=latKey(la);$("go").disabled=true;
+    try{
+      await refreshClaims();const taken=CLAIMS.find(c=>c.art_norm===key);
+      if(taken){fb.innerHTML=`<div class="fb no">🔒 <b>${esc(taken.art)}</b> ist schon ${taken.grp===GRP?"von euch":"von einer anderen Gruppe"} gemeldet. Sucht eine andere Art!</div>`;$("go").disabled=false;showCl();return}
+      if(!LA.demo){const {error}=await client().from("exk_claims").insert({event:EV,art_norm:key,art:la,grp:GRP});
+        if(error){fb.innerHTML='<div class="fb no">🔒 Diese Art wurde gerade von einer anderen Gruppe gemeldet.</div>';$("go").disabled=false;await refreshClaims();showCl();return}}
+      else{CLAIMS.push({art:la,art_norm:key,grp:GRP});store.set("exk:demoClaims",CLAIMS)}
+      const url=await photo($("ph").files[0],"Arten-Jagd: "+la);
+      const known=D.wolfArten.some(x=>latKey(x)===key)||!!strRef(la);
+      let auto=known?2:0,need=!known;const det={};
+      if(typ===1){const r=strRef(la);const W=["basiton","mesoton","akroton"][w],H=h===0?"ein":"mehr";
+        det.wuchs=W;det.holz=H;det.schnitt=["Starker Rückschnitt Feb/März","Schnitt nach der Blüte","Kein regelmässiger Schnitt"][s];
+        const sOk=(H==="ein"&&s===0)||(H==="mehr"&&s===1);
+        if(r&&r.w){if(r.w===W)auto++}else need=true;
+        if(r&&r.h){if(r.h===H)auto++}else need=true;
+        if(sOk)auto++;
+        det.ref=r||null}
+      CLAIMS.push({art:la,art_norm:key,grp:GRP});
+      await save("w_arten",{typ:["Baum","Strauch","Nadelgehölz","Kletterpflanze","Staude/Gras","Bodendecker"][typ],de,la,foto:url,...det,lat:POS&&POS.lat,lon:POS&&POS.lon},auto,true);
+      toast("✅ "+de+" gemeldet");vArten();
+    }catch(e){fb.innerHTML='<div class="fb no">'+esc(e.message)+'</div>';$("go").disabled=false}
+  }}
+
+/* Strauchschnitt-Ablauf */
+const STEPS=["Gehölz bestimmen (deutsch und lateinisch)","Blüht das Gehölz am ein- oder mehrjährigen Holz? → Schnittzeitpunkt festlegen","Totholz entfernen","Sich überkreuzende Äste entfernen","Auslichtungsschnitt","Stammfuss freimachen","Schnittmaterial sauber aufräumen","Werkzeuge versorgen","Vor jedem neuen Strauch die Werkzeuge desinfizieren","Werkzeuge sauber einsetzen (Fuchsschwanzsäge, Gartenschere usw.)"];
+function vAblauf(){
+  if(done("w_ablauf")){const a=doneW("w_ablauf")[0];V.innerHTML=head("✂️ Strauchschnitt: Ablauf","Schon abgegeben: "+a.auto_pts+" von 10 Punkten.")+`<div class="card"><ol>${STEPS.map(s=>"<li>"+esc(s)+"</li>").join("")}</ol><p class="small">Das ist die richtige Reihenfolge.</p></div>`;return}
+  let ord=STEPS.map((s,i)=>i);for(let i=ord.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]]}
+  const draw=(res)=>{$("lst").innerHTML=ord.map((i,k)=>`<li class="${res?(i===k?"ok":"no"):""}" data-k="${k}"><b>${k+1}.</b><span>${esc(STEPS[i])}</span>${res?"":`<button data-u="${k}">▲</button><button data-d="${k}">▼</button>`}</li>`).join("");
+    $("lst").querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{const k=+b.dataset.u;if(k>0){[ord[k-1],ord[k]]=[ord[k],ord[k-1]];draw()}});
+    $("lst").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{const k=+b.dataset.d;if(k<ord.length-1){[ord[k+1],ord[k]]=[ord[k],ord[k+1]];draw()}});
+    enableDrag()};
+  V.innerHTML=head("✂️ Strauchschnitt: Ablauf","Bringt die 10 Schritte in die richtige Reihenfolge. Ziehen oder mit ▲▼ verschieben.")+`<div class="card"><ul class="sort" id="lst"></ul><button class="btn primary" id="go">Abgeben (nur 1 Versuch)</button><div id="fb"></div></div>`;
+  function enableDrag(){let src=null;$("lst").querySelectorAll("li").forEach(li=>{li.draggable=true;li.ondragstart=()=>src=+li.dataset.k;li.ondragover=e=>e.preventDefault();li.ondrop=e=>{e.preventDefault();const t=+li.dataset.k;if(src==null||src===t)return;const [x]=ord.splice(src,1);ord.splice(t,0,x);draw()}})}
+  draw();
+  $("go").onclick=async()=>{if(!confirm("Wirklich abgeben?"))return;const ok=ord.filter((i,k)=>i===k).length;$("go").disabled=true;
+    try{await save("w_ablauf",{reihenfolge:ord.map(i=>STEPS[i]),richtig:ok},ok,false);draw(true);$("go").classList.add("hidden");$("fb").innerHTML=`<div class="fb ${ok===10?"ok":"half"}"><b>${ok} von 10 an der richtigen Stelle.</b></div>`}catch(e){alert(e.message);$("go").disabled=false}}}
+
+/* Wissen Pflege */
+const WQ=[
+ {q:"Was ist ein Auslichtungsschnitt?",o:["Die ältesten, dicken Triebe werden bodennah oder auf einen jungen Seitentrieb entfernt, damit sich der Strauch von unten verjüngt","Alle Triebe werden auf die gleiche Höhe eingekürzt","Nur die verblühten Blüten werden abgeschnitten","Der ganze Strauch wird auf 20 cm zurückgeschnitten"],c:0},
+ {q:"Werden beim Auslichten die Triebspitzen eingekürzt?",o:["Nein. Das Einkürzen der Spitzen führt zu Besenwuchs und zerstört die natürliche Wuchsform","Ja, immer um einen Drittel","Ja, damit der Strauch kompakt bleibt"],c:0},
+ {q:"Was macht ihr am Stammfuss?",o:["Freimachen: Beikraut, Wildlinge und Wurzelausläufer entfernen, Laub und Abfall wegnehmen","Erde bis 30 cm hoch anhäufeln","Mulch dick bis an die Triebe anhäufen"],c:0},
+ {q:"Womit entfernt ihr einen 4 cm dicken Trieb am Boden?",o:["Mit der Astsäge (Fuchsschwanzsäge)","Mit der Gartenschere","Mit der Heckenschere"],c:0},
+ {q:"Warum desinfiziert ihr die Werkzeuge vor jedem neuen Strauch?",o:["Damit keine Krankheiten (z. B. Pilze, Feuerbrand) übertragen werden","Damit die Schere nicht rostet","Das ist nur bei Rosen nötig"],c:0}];
+function vWissen(){
+  if(done("w_wissen")){const a=doneW("w_wissen")[0];V.innerHTML=head("🧠 Pflege & Unterhalt",`Abgegeben: ${a.auto_pts} Punkte automatisch, eure Tipps bewertet die Lehrperson.`)+`<div class="card">${WQ.map((x,i)=>`<p><b>${esc(x.q)}</b><br>✅ ${esc(x.o[x.c])}</p>`).join("")}</div>`;return}
+  V.innerHTML=head("🧠 Pflege & Unterhalt: Wissen","Prüfungsteil Pos. 3.2: Rück- und Auslichtungsschnitt, Bindestellen, Beikraut, Rasenkanten, Schnittgut.")+
+   WQ.map((x,i)=>`<div class="card"><div class="q"><b>${i+1}. ${esc(x.q)}</b></div><div id="wq${i}">${x.o.map((o,j)=>`<button class="opt" data-i="${j}">${esc(o)}</button>`).join("")}</div></div>`).join("")+
+   `<div class="card"><h2>💡 Was findet ihr noch wichtig für die Prüfung?</h2><p class="small">Schreibt 2 bis 5 Punkte auf (z. B. Bindestellen kontrollieren, Rasenkanten stechen, Sicherheit mit Leiter …).</p>
+    ${[1,2,3,4,5].map(i=>`<input class="fld" id="tp${i}" style="margin:5px 0" placeholder="Punkt ${i}${i>2?" (freiwillig)":""}">`).join("")}
+    <button class="btn primary" id="go">Abgeben (nur 1 Versuch)</button><div id="fb"></div></div>`;
+  WQ.forEach((x,i)=>choice($("wq"+i)));
+  $("go").onclick=async()=>{const ch=WQ.map((x,i)=>chosen($("wq"+i)));if(ch.some(c=>c<0)){toast("Bitte alle 5 Fragen beantworten.");return}
+    const tips=[1,2,3,4,5].map(i=>$("tp"+i).value.trim()).filter(Boolean);if(tips.length<2){toast("Bitte mindestens 2 Punkte aufschreiben.");return}
+    const ok=ch.filter((c,i)=>c===WQ[i].c).length;$("go").disabled=true;
+    try{await save("w_wissen",{antworten:ch,richtig:ok,tipps:tips},ok*2,true);
+      WQ.forEach((x,i)=>$("wq"+i).querySelectorAll(".opt").forEach((b,j)=>{b.classList.remove("on");if(j===x.c)b.classList.add("ok");else if(j===ch[i])b.classList.add("no")}));
+      $("fb").innerHTML=`<div class="fb ${ok===5?"ok":"half"}"><b>${ok} von 5 richtig (${ok*2} Punkte).</b> Eure Tipps bewertet die Lehrperson.</div>`;$("go").classList.add("hidden")}catch(e){alert(e.message);$("go").disabled=false}}}
+
+/* Karte */
+function mkMap(el,lat,lon,label){
+  const m=L.map(el,{zoomControl:true}).setView([lat,lon],17);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m);
+  L.circle([lat,lon],{radius:30,color:"#2f7a4a",fillOpacity:.15}).addTo(m);
+  L.marker([lat,lon]).addTo(m).bindPopup(label);
+  const me=L.circleMarker([0,0],{radius:8,color:"#1f6fa8",fillColor:"#1f6fa8",fillOpacity:.9});let first=true;
+  MAPS.push(()=>{if(!POS)return;me.setLatLng([POS.lat,POS.lon]).addTo(m);if(first){first=false;m.fitBounds(L.latLngBounds([[lat,lon],[POS.lat,POS.lon]]).pad(.25),{maxZoom:18})}});
+  setTimeout(()=>m.invalidateSize(),200);return m}
+
+/* Baum-Posten */
+function vTree(p,isHebel){
+  const t=isHebel?{lat:D.hebel.lat,lon:D.hebel.lon,ort:"Hebelplatz"}:p.tree;
+  const R=isHebel?D.hebel.r:30;
+  if(done(p.id)){const a=doneW(p.id)[0];V.innerHTML=head(p.ic+" "+esc(p.t),"Erledigt: "+(a.lp_pts!=null?a.lp_pts:a.auto_pts)+" Punkte")+`<div class="card">${resultHtml(a,p)}</div><button class="btn primary" onclick="home()">Weiter</button>`;return}
+  V.innerHTML=head(p.ic+" "+esc(p.t),isHebel?"Ein Platz voller besonderer Bäume. Alle Gruppen kommen hierher.":"Findet <b>euren</b> Baum. Er steht genau beim Marker.")+`
+   <div class="card"><div class="dist" id="dst">GPS sucht …</div><div class="map" id="mp"></div><p class="small" id="hint">Der Posten öffnet sich, wenn ihr weniger als ${R} m entfernt seid.</p>
+   <button class="btn inline" id="nav">🧭 Route in Karten-App öffnen</button></div>
+   <div id="task"></div>`;
+  mkMap($("mp"),t.lat,t.lon,isHebel?"Hebelplatz":"Euer Baum");
+  $("nav").onclick=()=>window.open(`https://www.google.com/maps/dir/?api=1&destination=${t.lat},${t.lon}&travelmode=walking`,"_blank");
+  let shown=false;
+  const upd=()=>{if(!POS)return;const d=dist(POS.lat,POS.lon,t.lat,t.lon);$("dst").textContent=fmtM(d)+" entfernt";
+    if(!shown&&(d-Math.min(POS.acc,25)<R||TEST)){shown=true;$("hint").textContent="✅ Ihr seid da!";isHebel?taskHebel(p):taskTree(p)}};
+  MAPS.push(upd);upd();
+  if(TEST&&!shown){shown=true;isHebel?taskHebel(p):taskTree(p)}
+}
+function resultHtml(a,p){const d=a.data||{};let h="";
+  if(d.r){h+=`<p>Bestimmt: <b>${esc(d.de)}</b> · <i>${esc(d.la)}</i></p>`;h+=d.r.map(x=>`<div>${x[1]?"✅":"❌"} ${esc(x[0])}</div>`).join("")}
+  if(p&&p.tree&&!p.bonus)h+=`<p class="small">Richtige Lösung: ${esc(p.tree.de[0])} · <i>${esc(p.tree.la)}</i></p>`;
+  if(a.status==="prüfen")h+=`<p class="small">Ein Teil wird noch von der Lehrperson bewertet.</p>`;return h}
+function taskTree(p){
+  const t=p.tree,mq=D.mq[t.q];const hasNb=t.nb&&t.nb.length;
+  $("task").innerHTML=`<div class="card"><h2>1 · Bestimmen</h2>
+   <label>Deutscher Name</label><input class="fld" id="de" autocomplete="off"><label>Lateinischer Name</label><input class="fld" id="la" autocomplete="off" placeholder="Gattung + Art">
+   ${photoField("ph1","📷 Foto: Knospen oder Zweig in Nahaufnahme")}${photoField("ph2","📷 Foto: der ganze Baum mit eurer Gruppe davor")}</div>
+   <div class="card"><h2>2 · Genau hinschauen</h2><div class="q">${esc(mq.q)}</div><div id="mq">${shuffleIdx(mq.o.length).map(j=>`<button class="opt" data-i="${j}">${esc(mq.o[j])}</button>`).join("")}</div></div>
+   ${p.bonus?"":`<div class="card"><h2>3 · Der Nachbar</h2>${hasNb?`<p>Bestimmt den <b>nächsten Baum einer anderen Art</b> (höchstens 25 m entfernt).</p><label>Deutsch</label><input class="fld" id="nde"><label>Lateinisch</label><input class="fld" id="nla">`:`<p>Wie viele Bäume dieser Art stehen hier direkt zusammen (weniger als 10 m Abstand)?</p><input class="fld" id="cnt" type="number" inputmode="numeric">`}</div>
+   <div class="card"><h2>4 · Pflege</h2><p>Ihr seid für diesen Baum und seinen Standort zuständig. Welche Pflegearbeit macht ihr hier im Februar? Begründet.</p><textarea class="fld" id="pf"></textarea></div>`}
+   <button class="btn primary" id="go">Posten abgeben (nur 1 Versuch)</button><div id="fb"></div>`;
+  bindPhoto("ph1");bindPhoto("ph2");choice($("mq"));
+  $("go").onclick=async()=>{const de=$("de").value.trim(),la=$("la").value.trim(),m=chosen($("mq"));
+    if(!de||!la||m<0){toast("Bitte Namen und Frage 2 ausfüllen.");return}
+    if(!$("ph1").files[0]||!$("ph2").files[0]){toast("Bitte beide Fotos machen.");return}
+    if(!p.bonus&&!$("pf").value.trim()){toast("Bitte die Pflegefrage beantworten.");return}
+    if(!confirm("Wirklich abgeben?"))return;$("go").disabled=true;
+    try{const u1=await photo($("ph1").files[0],"Posten "+p.id+" Knospe"),u2=await photo($("ph2").files[0],"Posten "+p.id+" Baum");
+      const pl=checkLat(la,t.la),pd=checkDe(de,t.de);const pm=m===mq.c?2:0;let pn=0,nbTxt="";
+      const r=[["Lateinisch: "+(pl===2?"richtig":pl===1?"Gattung richtig":"falsch")+" (Lösung: "+t.la+")",pl===2],["Deutsch: "+(pd?"richtig":"falsch")+" (Lösung: "+t.de[0]+")",pd>0],["Frage 2: "+mq.o[mq.c],pm>0]];
+      if(!p.bonus){if(hasNb){const nde=$("nde").value.trim(),nla=$("nla").value.trim();nbTxt=nde+" / "+nla;
+          for(const n of t.nb){const [nl,nd]=n.split("|");const s=checkLat(nla,nl)+(checkDe(nde,nd.split(", "))?1:0);pn=Math.max(pn,Math.min(3,s))}
+          r.push(["Nachbar: "+(pn>=2?"passt zu einem Baum im Kataster":"nicht gefunden"),pn>=2])}
+        else{const c=+$("cnt").value;pn=Math.abs(c-(t.count||2))<=0?3:0;nbTxt="Anzahl "+c;r.push(["Anzahl: "+(pn?"richtig":"Lösung "+(t.count||2)),pn>0])}}
+      const auto=pl+pd+pm+pn+2;
+      const a=await save(p.id,{de,la,mq:m,nachbar:nbTxt,pflege:p.bonus?"":$("pf").value.trim(),fotos:[u1,u2],r,baum:t.nr},auto,!p.bonus);
+      vTree(p,false)}catch(e){alert(e.message);$("go").disabled=false}}}
+function shuffleIdx(n){const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function taskHebel(p){
+  const FQ={q:"Zu welcher Pflanzenfamilie gehören diese Bäume? Tipp: Schaut die Früchte an.",o:["Hülsenfrüchtler (Fabaceae)","Rosengewächse (Rosaceae)","Ahorngewächse","Weidengewächse (Salicaceae)"],c:0};
+  const KQ={q:"Warum pflanzt man diesen Baum in der Stadt vermehrt?",o:["Er erträgt Hitze und Trockenheit gut (Klimabaum)","Er wächst schnell auf 40 m Höhe","Er ist immergrün","Er braucht keinen Schnitt und keinen Wurzelraum"],c:0};
+  $("task").innerHTML=`<div class="card"><h2>1 · Bestimmen</h2><label>Deutscher Name</label><input class="fld" id="de"><label>Lateinischer Name (mit Sorte, wenn ihr sie findet)</label><input class="fld" id="la">
+   ${photoField("ph1","📷 Foto: Früchte oder Knospen in Nahaufnahme")}</div>
+   <div class="card"><h2>2 · Zählen</h2><p>Wie viele Bäume dieser Art stehen auf dem ganzen Hebelplatz?</p><input class="fld" id="cnt" type="number" inputmode="numeric"></div>
+   <div class="card"><h2>3 · Familie</h2><div class="q">${esc(FQ.q)}</div><div id="fq">${FQ.o.map((o,j)=>`<button class="opt" data-i="${j}">${esc(o)}</button>`).join("")}</div></div>
+   <div class="card"><h2>4 · Stadtbaum</h2><div class="q">${esc(KQ.q)}</div><div id="kq">${shuffleIdx(KQ.o.length).map(j=>`<button class="opt" data-i="${j}">${esc(KQ.o[j])}</button>`).join("")}</div>
+   <label>Die Krone ist schirmförmig. Was müsst ihr beim Schnitt eines solchen Baumes beachten?</label><textarea class="fld" id="pf"></textarea></div>
+   <button class="btn primary" id="go">Posten abgeben (nur 1 Versuch)</button>`;
+  bindPhoto("ph1");choice($("fq"));choice($("kq"));
+  $("go").onclick=async()=>{const de=$("de").value.trim(),la=$("la").value.trim(),f=chosen($("fq")),k=chosen($("kq")),c=+$("cnt").value;
+    if(!de||!la||f<0||k<0||!$("cnt").value){toast("Bitte alles ausfüllen.");return}if(!$("ph1").files[0]){toast("Bitte ein Foto machen.");return}
+    if(!confirm("Wirklich abgeben?"))return;$("go").disabled=true;
+    try{const u=await photo($("ph1").files[0],"Hebelplatz");
+      const pl=checkLat(la,"Albizia julibrissin"),pd=checkDe(de,["Seidenbaum","Schlafbaum","Seidenakazie","Persischer Seidenbaum","Albizie"]);
+      const ps=/ombrella/i.test(la)?1:0;const pc=Math.abs(c-D.hebel.anzahl)<=1?3:Math.abs(c-D.hebel.anzahl)<=3?1:0;
+      const r=[["Lateinisch: "+(pl===2?"richtig":pl?"Gattung richtig":"falsch")+" (Albizia julibrissin «Ombrella»)",pl===2],["Sorte «Ombrella» erkannt",ps>0],["Deutsch: "+(pd?"richtig":"falsch")+" (Seidenbaum, Schlafbaum)",pd>0],["Anzahl: "+c+" (Kataster: "+D.hebel.anzahl+")",pc>=3],["Familie: Hülsenfrüchtler",f===0],["Klimabaum",k===0]];
+      const auto=pl+ps+pd+pc+(f===0?2:0)+(k===0?2:0)+1;
+      await save("D",{de,la,anzahl:c,fq:f,kq:k,pflege:$("pf").value.trim(),fotos:[u],r},auto,true);vTree(p,true)}catch(e){alert(e.message);$("go").disabled=false}}}
+
+/* Ziel */
+function vZiel(){
+  if(done("ziel")){const a=doneW("ziel")[0];V.innerHTML=head("🏁 Angekommen!","Eingecheckt um "+hm(new Date(a.created_at))+" Uhr.")+`<div class="card"><p>Wartet beim Eingang auf die Lehrperson. Bis 11.00 Uhr könnt ihr den <b>Bonus im Gewächshaus</b> lösen.</p></div><button class="btn primary" onclick="openPost('bg_bonus')">🌴 Zum Bonus</button>`;return}
+  V.innerHTML=head("🏁 Ziel: Botanischer Garten","Spalengraben 8, beim Spalentor. Eingang Gewächshäuser.")+`<div class="card"><div class="dist" id="dst">GPS sucht …</div><div class="map" id="mp"></div><button class="btn inline" id="nav">🧭 Route öffnen</button></div><div id="task"></div>`;
+  mkMap($("mp"),D.bg.lat,D.bg.lon,"Botanischer Garten");
+  $("nav").onclick=()=>window.open(`https://www.google.com/maps/dir/?api=1&destination=${D.bg.lat},${D.bg.lon}&travelmode=walking`,"_blank");
+  let shown=false;const upd=()=>{if(!POS)return;const d=dist(POS.lat,POS.lon,D.bg.lat,D.bg.lon);$("dst").textContent=fmtM(d)+" entfernt";
+    if(!shown&&(d<D.bg.r||TEST)){shown=true;$("task").innerHTML='<button class="btn primary" id="go">✅ Wir sind alle da – einchecken</button>';
+      $("go").onclick=async()=>{$("go").disabled=true;const ok=now()<=todayAt(11,0);try{await save("ziel",{zeit:new Date().toISOString(),puenktlich:ok},ok?3:0,false);vZiel()}catch(e){alert(e.message);$("go").disabled=false}}}};
+  MAPS.push(upd);upd();if(TEST)upd.call()}
+function vBgBonus(){
+  if(done("bg_bonus")){V.innerHTML=head("🌴 Bonus im Gewächshaus","Abgegeben. Die Lehrperson bewertet.");return}
+  V.innerHTML=head("🌴 Bonus im Gewächshaus","Für alle, die vor 11.00 Uhr da sind. Bleibt in den Gewächshäusern leise und berührt die Pflanzen nicht.")+`<div class="card">
+   <p>Sucht im <b>Tropenhaus</b> eine Pflanze, die man bei uns als <b>Zimmerpflanze</b> kauft. Ihr erkennt sie, sie steht hier aber oft viel grösser!</p>
+   ${photoField("ph1","📷 Foto der Pflanze mit Etikett")}
+   <label>Deutscher Name</label><input class="fld" id="de"><label>Lateinischer Name</label><input class="fld" id="la">
+   <label>Wie gross wird sie hier – und wie gross im Wohnzimmer? Warum?</label><textarea class="fld" id="t1"></textarea>
+   <button class="btn primary" id="go">Abgeben</button></div>`;
+  bindPhoto("ph1");$("go").onclick=async()=>{if(!$("ph1").files[0]||!$("de").value.trim()||!$("la").value.trim()){toast("Bitte Foto und Namen.");return}$("go").disabled=true;
+    try{const u=await photo($("ph1").files[0],"Bonus Gewächshaus");await save("bg_bonus",{foto:u,de:$("de").value.trim(),la:$("la").value.trim(),text:$("t1").value.trim()},0,true);home()}catch(e){alert(e.message);$("go").disabled=false}}}
+function vBgMini(){
+  if(done("bg_mini")){V.innerHTML=head("🪴 Mini-Auftrag","Abgegeben. Gleich ist Abschluss um 11.20 Uhr beim Eingang.");return}
+  V.innerHTML=head("🪴 Mini-Auftrag Gewächshaus","10 Minuten · dann treffen wir uns um 11.20 Uhr zum Abschluss.")+`<div class="card">
+   <p>Eine Kundin fragt euch: «Meine Kübelpflanze muss im Winter ins Haus. Wie mache ich das richtig?»</p>
+   <p>Sucht im Gewächshaus eine Pflanze, die man bei uns im <b>Kübel</b> hält und im Winter hereinholt (z. B. aus dem Mittelmeerraum).</p>
+   ${photoField("ph1","📷 Foto der Pflanze")}
+   <label>Deutscher und lateinischer Name</label><input class="fld" id="nm">
+   <label>Eure Beratung: hell oder dunkel? Welche Temperatur? Wie viel giessen?</label><textarea class="fld" id="t1"></textarea>
+   <button class="btn primary" id="go">Abgeben</button></div>`;
+  bindPhoto("ph1");$("go").onclick=async()=>{if(!$("ph1").files[0]||!$("nm").value.trim()||!$("t1").value.trim()){toast("Bitte Foto, Name und Beratung.");return}$("go").disabled=true;
+    try{const u=await photo($("ph1").files[0],"Mini-Auftrag");await save("bg_mini",{foto:u,name:$("nm").value.trim(),beratung:$("t1").value.trim()},0,true);home()}catch(e){alert(e.message);$("go").disabled=false}}}
+
+/* Hilfe */
+function help(){clearMaps();
+  const L=postsFor(GRP);const nxt=L.find(p=>stateOf(p,L)==="open"&&p.ph==="jagd");
+  V.innerHTML=head("🆘 Hilfe","Probiert zuerst diese Tipps. Kommt ihr nicht weiter, ruft die Lehrperson an.")+`<div class="card">
+   <div class="rule"><div class="ic">📍</div><div><b>GPS:</b> Kurz ins Freie stehen, 30 Sekunden warten. App neu laden, wenn nötig. Der Fortschritt bleibt gespeichert.</div></div>
+   <div class="rule"><div class="ic">🗺️</div><div><b>Weg nicht gefunden:</b> Beim Posten auf «Route in Karten-App öffnen» tippen.${nxt?" Nächster Posten: <b>"+esc(nxt.t)+"</b>.":""}</div></div>
+   <div class="rule"><div class="ic">🌳</div><div><b>Baum nicht gefunden:</b> Er steht genau beim Marker. Schaut auf Rinde, Knospen und Früchte. Bestimmungs-Apps sind erlaubt.</div></div>
+   <div class="rule"><div class="ic">⏰</div><div><b>Zu spät:</b> Nach 10.40 Uhr direkt zum Botanischen Garten gehen.</div></div></div>
+   <div class="card"><h2>Kommt ihr nicht weiter?</h2><label>Was ist das Problem?</label><textarea class="fld" id="msg"></textarea>
+   <button class="btn red" id="call">📞 Lehrperson Abt anrufen (Teams)</button><div id="fb"></div></div>`;
+  $("call").onclick=async()=>{const m=$("msg").value.trim()||"Hilfe";
+    try{if(!LA.demo)await client().from("exk_help").upsert({event:EV,grp:GRP,msg:m,lat:POS&&POS.lat,lon:POS&&POS.lon,state:"offen",created_at:new Date().toISOString()})}catch(e){}
+    if(D.teams){location.href="https://teams.microsoft.com/l/call/0/0?users="+encodeURIComponent(D.teams)}
+    $("fb").innerHTML=`<div class="fb info">Die Lehrperson sieht eure Meldung.${D.tel?` Falls Teams nicht geht: <a href="tel:${esc(D.tel)}">${esc(D.tel)}</a>`:""}</div>`}}
+
+/* ================= Lehrperson ================= */
+let TD={ans:[],tr:[],mem:[],help:[],claims:[]};let tMap=null,tLayers=null;
+async function tLoad(){const c=client();
+  [TD.ans,TD.mem,TD.help,TD.claims]=await Promise.all([q(c.from("exk_answers").select("*").eq("event",EV).order("created_at")),q(c.from("exk_members").select("*").eq("event",EV)),q(c.from("exk_help").select("*").eq("event",EV)),q(c.from("exk_claims").select("*").eq("event",EV))]);
+  let tr=[],from=0;for(;;){const r=await q(c.from("exk_track").select("grp,lat,lon,acc,t").eq("event",EV).order("t").range(from,from+999));tr=tr.concat(r);if(r.length<1000)break;from+=1000}TD.tr=tr}
+const GCOL={G1:"#d62728",G2:"#1f77b4",G3:"#2ca02c",G4:"#9467bd",G5:"#ff7f0e",G6:"#8c564b",T:"#555"};
+async function teacher(){
+  $("app").querySelector(".wrap")||0;document.querySelector(".wrap").classList.add("wide");
+  V.innerHTML=`<h1>🧑‍🏫 Exkursion Basel · Lehrperson</h1><p class="sub">${esc(D.datum)} · <a href="?lernende=1&test=1">Als Testgruppe ausprobieren</a> · <a href="#" id="exp">⬇️ Daten exportieren</a></p>
+   <div id="tHelp"></div>
+   <div class="grid2"><div class="card"><h2>🗺️ Live-Karte</h2><div class="map big" id="tmap"></div><p class="small">Linie = gelaufene Route, Punkt = letzter Standort. Aktualisiert alle 20 Sekunden.</p></div>
+   <div><div class="card"><h2>👥 Gruppen</h2><div id="tGr"></div></div><div class="card"><h2>🏆 Punkte</h2><div id="tRank"></div></div></div></div>
+   <div class="card"><h2>✍️ Zu bewerten</h2><div class="tabs" id="rvTabs"><button data-f="open" class="on">Offen</button><button data-f="all">Alle</button></div><div id="tRv"></div></div>
+   <div class="card"><h2>🌿 Arten-Jagd Wolfgottesacker</h2><div id="tCl"></div></div>`;
+  $("exp").onclick=e=>{e.preventDefault();const b=new Blob([JSON.stringify(TD,null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="exkursion-basel-"+new Date().toISOString().slice(0,10)+".json";a.click()};
+  let filt="open";$("rvTabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{filt=b.dataset.f;$("rvTabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));drawRv()});
+  tMap=L.map("tmap").setView([47.553,7.592],14);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(tMap);tLayers=L.layerGroup().addTo(tMap);
+  const pins=[[D.bg.lat,D.bg.lon,"Botanischer Garten"],[D.hebel.lat,D.hebel.lon,"Hebelplatz"],[D.wolf.center[0],D.wolf.center[1],"Wolfgottesacker"]];
+  pins.forEach(p=>L.marker([p[0],p[1]]).addTo(tMap).bindTooltip(p[2]));
+  Object.entries(D.trees).forEach(([g,t])=>["A","B","C","E"].forEach(k=>L.circleMarker([t[k].lat,t[k].lon],{radius:5,color:GCOL[g],weight:2,fillOpacity:.2}).addTo(tMap).bindTooltip(D.groups[g]+" · "+k+": "+t[k].la)));
+  async function tick(){try{await tLoad();drawMap();drawGr();drawRv(true);drawCl()}catch(e){console.warn(e)}}
+  window.drawRv=drawRv;await tick();setInterval(tick,20000);
+  function drawMap(){tLayers.clearLayers();const by={};TD.tr.forEach(p=>(by[p.grp]=by[p.grp]||[]).push(p));
+    Object.entries(by).forEach(([g,a])=>{L.polyline(a.map(p=>[p.lat,p.lon]),{color:GCOL[g]||"#333",weight:3,opacity:.7}).addTo(tLayers);const l=a[a.length-1];const min=Math.round((Date.now()-new Date(l.t))/60000);
+      L.circleMarker([l.lat,l.lon],{radius:9,color:"#fff",weight:2,fillColor:GCOL[g]||"#333",fillOpacity:1}).addTo(tLayers).bindTooltip((D.groups[g]||g)+" · vor "+min+" Min.",{permanent:true,direction:"right"})})}
+  function drawGr(){
+    const hl=TD.help.filter(h=>h.state==="offen");$("tHelp").innerHTML=hl.map(h=>`<div class="fb no"><b>🆘 ${esc(D.groups[h.grp]||h.grp)}</b> (${hm(new Date(h.created_at))}): ${esc(h.msg)} <button class="btn inline" data-hd="${h.grp}">Erledigt</button></div>`).join("");
+    $("tHelp").querySelectorAll("[data-hd]").forEach(b=>b.onclick=async()=>{await client().from("exk_help").delete().eq("event",EV).eq("grp",b.dataset.hd);tick()});
+    const gs=Object.keys(D.groups).concat(TD.mem.some(m=>m.grp==="T")?["T"]:[]);
+    $("tGr").innerHTML=`<table><tr><th>Gruppe</th><th>Mitglieder</th><th>Letztes GPS</th><th>Posten</th><th>Arten</th></tr>${gs.map(g=>{const m=TD.mem.filter(x=>x.grp===g).map(x=>x.name).join(", ");
+      const tr=TD.tr.filter(p=>p.grp===g);const l=tr[tr.length-1];const min=l?Math.round((Date.now()-new Date(l.t))/60000):null;
+      const ps=["w_platz","w_ablauf","w_wissen","A","B","C","D","E","ziel","bg_bonus","bg_mini"].filter(id=>TD.ans.some(a=>a.grp===g&&a.post===id));
+      return `<tr><td><span class="pill" style="background:${GCOL[g]};color:#fff">${esc(D.groups[g]||g)}</span></td><td>${esc(m)||"–"}</td><td>${l?`<span class="pill ${min>5?"r":"g"}">vor ${min} Min.</span> ±${l.acc||"?"} m`:"–"}</td><td>${ps.join(", ")||"–"}</td><td>${TD.ans.filter(a=>a.grp===g&&a.post==="w_arten").length}</td></tr>`}).join("")}</table>`;
+    const rk=gs.map(g=>({g,p:TD.ans.filter(a=>a.grp===g&&a.status!=="abgelehnt").reduce((s,a)=>s+(a.lp_pts!=null?a.lp_pts:a.auto_pts),0)})).sort((a,b)=>b.p-a.p);
+    $("tRank").innerHTML=rk.map((r,i)=>`<div class="item"><div class="ic">${["🥇","🥈","🥉"][i]||"🌱"}</div><div class="tx"><b>${esc(D.groups[r.g]||r.g)}</b></div><div class="st">${r.p} Pkt.</div></div>`).join("")}
+  function drawCl(){const by={};TD.ans.filter(a=>a.post==="w_arten").forEach(a=>(by[a.grp]=by[a.grp]||[]).push(a));
+    $("tCl").innerHTML=Object.entries(by).map(([g,a])=>`<p><b style="color:${GCOL[g]}">${esc(D.groups[g]||g)} (${a.length})</b>: ${a.map(x=>esc(x.data.de)+" <i>"+esc(x.data.la)+"</i>"+(x.status==="abgelehnt"?" ❌":"")).join(" · ")}</p>`).join("")||'<p class="small">Noch keine Meldungen.</p>'}
+  function drawRv(keep){const box=$("tRv");if(keep&&box.contains(document.activeElement))return;
+    const list=TD.ans.filter(a=>filt==="all"?a.post!=="regeln":a.status==="prüfen").slice().reverse();
+    box.innerHTML=list.map(a=>{const d=a.data||{};const fotos=[d.foto,...(d.fotos||[])].filter(Boolean);
+      const body=Object.entries(d).filter(([k])=>!["foto","fotos","r","lat","lon","ref","baum","mq","fq","kq","antworten","reihenfolge"].includes(k)).map(([k,v])=>`<div><b>${esc(k)}:</b> ${esc(Array.isArray(v)?v.join(" · "):v)}</div>`).join("");
+      const auto=(d.r||[]).map(x=>(x[1]?"✅ ":"❌ ")+esc(x[0])).join("<br>");
+      const ref=d.ref?`<div class="small">Referenz: ${d.ref.w||"?"} · Holz: ${d.ref.h||"?"}</div>`:"";
+      return `<div class="rv"><span class="pill" style="background:${GCOL[a.grp]};color:#fff">${esc(D.groups[a.grp]||a.grp)}</span> <b>${esc(a.post)}</b> · ${hm(new Date(a.created_at))} · ${esc(a.user_name||"")} <span class="pill ${a.status==="abgelehnt"?"r":a.status==="prüfen"?"y":"g"}">${esc(a.status)}</span>
+        <div>${fotos.map(u=>`<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" loading="lazy"></a>`).join("")}</div>${body}${ref}${auto?`<div class="small">${auto}</div>`:""}
+        <div style="margin-top:6px">Auto: <b>${a.auto_pts}</b> · Punkte: <input type="number" class="fld" style="width:90px;display:inline-block;padding:6px" value="${a.lp_pts!=null?a.lp_pts:a.auto_pts}" data-pt="${a.id}">
+        <button class="btn inline" data-ok="${a.id}">✅ Bestätigen</button><button class="btn inline" data-no="${a.id}">❌ Ablehnen</button></div></div>`}).join("")||'<p class="small">Nichts zu bewerten.</p>';
+    box.querySelectorAll("[data-ok]").forEach(b=>b.onclick=async()=>{const id=b.dataset.ok;const v=+box.querySelector(`[data-pt="${id}"]`).value;await q(client().from("exk_answers").update({lp_pts:v,status:"bewertet"}).eq("id",id));tick()});
+    box.querySelectorAll("[data-no]").forEach(b=>b.onclick=async()=>{const id=b.dataset.no;const a=TD.ans.find(x=>x.id===id);await q(client().from("exk_answers").update({lp_pts:0,status:"abgelehnt"}).eq("id",id));
+      if(a.post==="w_arten")await client().from("exk_claims").delete().eq("event",EV).eq("art_norm",latKey(a.data.la));tick()})}
+}
+boot().catch(e=>{V.innerHTML='<div class="msg err">'+esc(e.message)+'</div>'});
+</script>
+</body>
+</html>
