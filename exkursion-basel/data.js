@@ -2,8 +2,8 @@
 window.EXK_DATA={
 event:"basel-2026-12-15",
 datum:"Dienstag, 15. Dezember 2026",
-teams:"",          // Teams-Adresse der Lehrperson, z. B. "vorname.nachname@bbzbl.ch"
-tel:"",            // optional Handynummer als Ersatz
+teams:"tobias.abt@sbl.ch",
+tel:"079 257 84 82",
 groups:{G1:"Gruppe 1",G2:"Gruppe 2",G3:"Gruppe 3",G4:"Gruppe 4",G5:"Gruppe 5",G6:"Gruppe 6"},
 wolf:{name:"Wolfgottesacker",box:[47.5384,47.5420,7.6053,7.6112],center:[47.5402,7.6080]},
 bg:{name:"Botanischer Garten",lat:47.5584,lon:7.5818,r:90},
