@@ -126,7 +126,7 @@ function postsFor(g){
   return [
     {id:"regeln",ph:"start",ic:"🤝",t:"Regeln und Start",d:"Alle machen mit"},
     {id:"w_platz",ph:"wolf",ic:"🧑‍🏫",t:"QV-Prüfungsplatz",d:"Mit der Lehrperson, 10 Minuten"},
-    {id:"w_arten",ph:"wolf",ic:"🌿",t:"Arten-Jagd",d:"Mindestens 10 Arten pro Gruppe – je mehr, desto besser"},
+    {id:"w_arten",ph:"wolf",ic:"🌿",t:"Arten-Jagd",d:"10 bis 20 Arten pro Gruppe"},
     {id:"w_ablauf",ph:"wolf",ic:"✂️",t:"Strauchschnitt: Ablauf",d:"10 Schritte richtig ordnen"},
     {id:"w_wissen",ph:"wolf",ic:"🧠",t:"Pflege & Unterhalt: Wissen",d:"8 Prüfungsfragen + eure Tipps"},
     {id:"walk",ph:"jagd",ic:"🔎",t:"Unterwegs bestimmen",d:"Auf dem ganzen Weg Bäume bestimmen – hier gibt es die meisten Punkte"},
@@ -138,7 +138,7 @@ function postsFor(g){
     {id:"ziel",ph:"bg",ic:"🏁",t:"Ziel: Botanischer Garten",d:"Einchecken bis 11.00 Uhr"},
     {id:"bg_bonus",ph:"bg",ic:"🌴",t:"Bonus im Gewächshaus",d:"Für alle, die vor 11.00 Uhr da sind",bonus:true},
     {id:"bg_mini",ph:"bg",ic:"🪴",t:"Mini-Auftrag Gewächshaus",d:"Ab 11.00 Uhr, 10 Minuten"},
-    {id:"liste",ph:"bg",ic:"📚",t:"Artenliste zum Lernen",d:"Alles, was ihr heute gefunden und bestimmt habt"}
+    {id:"liste",ph:"bg",ic:"📚",t:"Artenliste zum Lernen",d:"Alle Arten der ganzen Klasse, mit Lösung"}
   ]}
 const PH={start:"Start · Bahnhof SBB",wolf:"Wolfgottesacker",jagd:"Baum-Schnitzeljagd",bg:"Botanischer Garten"};
 const done=id=>ANS.some(a=>a.post===id);
@@ -246,7 +246,7 @@ function home(){clearMaps();
   for(const p of L){if(p.ph!==ph){ph=p.ph;html+=`<h3>${esc(PH[ph])}</h3>`}
     const s=stateOf(p,L);if(s==="open"&&!next&&!["w_arten","walk","liste"].includes(p.id))next=p.id;
     const n=p.id==="w_arten"?doneW("w_arten").length:0;const nw=walkDone().length;
-    const st=p.id==="w_arten"?(n>=10?"✅ ":"")+n+"/10 Arten":p.id==="walk"?nw+" Bäume":p.id==="liste"?"→":s==="done"?"✅":s==="lock"?"🔒":"→";
+    const st=p.id==="w_arten"?(n>=10?"✅ ":"")+n+" Arten (10–20)":p.id==="walk"?(nw>=25?"✅ ":"")+nw+"/25 Bäume":p.id==="liste"?"→":s==="done"?"✅":s==="lock"?"🔒":"→";
     html+=`<div class="item ${s==="done"||(p.id==="w_arten"&&n>=10)?"done":s==="lock"?"lock":""} ${next===p.id?"next":""}" data-p="${p.id}"><div class="ic">${p.ic}</div><div class="tx"><b>${esc(p.t)}</b><span class="small">${esc(p.d)}</span></div><div class="st">${st}</div></div>`}
   html+=`<div class="card"><h2>⏱️ Zeitplan</h2>${timeline()}</div>`;
   V.innerHTML=html;
@@ -280,8 +280,8 @@ function vRegeln(){
    <div class="rule"><div class="ic">🙌</div><div><b>Danke fürs Mitmachen!</b><br>Eine Exkursion ist nicht selbstverständlich. Ihr habt in diesem Semester viel gearbeitet. Wenn ihr heute gut mitmacht, machen wir gerne wieder eine.</div></div>
    <div class="rule"><div class="ic">👥</div><div><b>Alle machen mit.</b> Jede Person hat eine Aufgabe (Fotos, Bestimmen, Lesen, Navigieren). Die Gruppe bleibt immer zusammen.</div></div>
    <div class="rule"><div class="ic">📱</div><div><b>App offen lassen, GPS an.</b> Die Lehrperson sieht, wo ihr seid. Bildschirm nicht sperren. Powerbank dabei?</div></div>
-   <div class="rule"><div class="ic">🔍</div><div><b>Bestimmen, bestimmen, bestimmen!</b> Immer deutsch und lateinisch. Auf dem ganzen Weg bestimmt ihr unter «Unterwegs bestimmen» Bäume aus dem Baumkataster. Bestimmungs-Apps sind erlaubt.</div></div>
-   <div class="rule"><div class="ic">📚</div><div><b>Eure Funde werden zur Lernliste.</b> Alle Arten, die ihr meldet und bestimmt, kommen in die «Artenliste». Mit ihr lernt ihr nach der Exkursion weiter.</div></div>
+   <div class="rule"><div class="ic">🔍</div><div><b>Bestimmen, bestimmen, bestimmen!</b> Immer deutsch und lateinisch. Auf dem ganzen Weg bestimmt ihr unter «Unterwegs bestimmen» Bäume aus dem Baumkataster. Ziel: mindestens 25 Bäume unterwegs und dazu alle Posten. Bestimmungs-Apps sind erlaubt.</div></div>
+   <div class="rule"><div class="ic">📚</div><div><b>Eure Funde werden zur Lernliste.</b> Alle Arten, die die ganze Klasse meldet und bestimmt, kommen in die «Artenliste» – mit Lösung. Mit ihr lernt ihr nach der Exkursion weiter.</div></div>
    <div class="rule"><div class="ic">🕊️</div><div><b>Mit Respekt:</b> Pflanzen auf dem Friedhof respektieren und nichts abschneiden, leise sein.</div></div>
    <div class="rule"><div class="ic">🆘</div><div><b>Bei Problemen</b> unten auf «Hilfe» tippen. Kommt ihr nicht weiter, ruft ihr die Lehrperson über Teams an.</div></div>
    <div class="rule"><div class="ic">⏰</div><div><b>Um 11.00 Uhr</b> sind alle im Botanischen Garten. Abschluss um 11.20 Uhr. Znüni bringt ihr selbst mit.</div></div>
@@ -311,8 +311,8 @@ function strRef(lat){const k=nrm(lat);if(D.str[latKey(lat)])return D.str[latKey(
   const two=latKey(lat);for(const key in D.str){if(two.startsWith(key))return D.str[key]}return null}
 function vArten(){
   const mine=doneW("w_arten");
-  V.innerHTML=head("🌿 Arten-Jagd Wolfgottesacker","Ziel: <b>mindestens 10 Arten pro Gruppe</b>, gerne viel mehr. Ist eine Art schon von einer anderen Gruppe gemeldet, ist sie gesperrt. Alle Funde der Klasse ergeben zusammen eine <b>Artenliste zum Lernen</b>.")+`
-  <div class="card"><b>Eure Arten: ${mine.length} / 10</b> ${mine.length>=10?"✅":""} · <span class="small">Pro Art: deutsch + lateinisch + Foto. Bei <b>Sträuchern</b> zusätzlich Wuchsform, Blüte am ein- oder mehrjährigen Holz und Schnittempfehlung.</span>
+  V.innerHTML=head("🌿 Arten-Jagd Wolfgottesacker","Ziel: <b>10 bis 20 Arten pro Gruppe</b> (mehr als 20 geht nicht, damit auch die anderen Gruppen etwas finden). Ist eine Art schon von einer anderen Gruppe gemeldet, ist sie gesperrt. Alle Funde der Klasse ergeben zusammen eine <b>Artenliste zum Lernen</b>.")+`
+  <div class="card"><b>Eure Arten: ${mine.length} (Ziel 10–20)</b> ${mine.length>=20?"✅ Maximum erreicht":mine.length>=10?"✅":""} · <span class="small">Pro Art: deutsch + lateinisch + Foto. Bei <b>Sträuchern</b> zusätzlich Wuchsform, Blüte am ein- oder mehrjährigen Holz und Schnittempfehlung.</span>
    <div class="chips" style="margin-top:8px">${mine.map(a=>`<span class="chip mine">${esc(a.data.de)} <i>${esc(a.data.la)}</i></span>`).join("")||'<span class="small">noch keine</span>'}</div></div>
   <div class="card" id="frm">
    ${!inWolf()&&!TEST?'<div class="fb half">📍 Ihr seid noch nicht im Wolfgottesacker (oder GPS ungenau). Melden geht nur vor Ort.</div>':""}
@@ -334,6 +334,7 @@ function vArten(){
   MAPS.push(()=>{});
   $("go").onclick=async()=>{
     const fb=$("fb");fb.innerHTML="";const typ=chosen($("typ")),de=$("de").value.trim(),la=$("la").value.trim();
+    if(doneW("w_arten").length>=20){fb.innerHTML='<div class="fb ok">Ihr habt 20 Arten – das Maximum. Super! Weiter mit dem nächsten Auftrag.</div>';return}
     if(!inWolf()&&!TEST){fb.innerHTML='<div class="fb no">Melden geht nur im Wolfgottesacker.</div>';return}
     if(!$("ph").files[0]){fb.innerHTML='<div class="fb no">Bitte zuerst ein Foto machen.</div>';return}
     if(typ<0||!de||latKey(la).split(" ").length<2){fb.innerHTML='<div class="fb no">Bitte Typ, deutschen und lateinischen Namen (Gattung + Art) eingeben.</div>';return}
@@ -482,8 +483,8 @@ const walkDone=()=>ANS.filter(a=>a.post&&a.post.startsWith("u_"));
 const NEAR=22;
 function vWalk(){
   const dn=walkDone();const doneSet=new Set(dn.map(a=>a.post.slice(2)));const wp=dn.reduce((s,a)=>s+a.auto_pts,0);
-  V.innerHTML=head("🔎 Unterwegs bestimmen",`Auf dem ganzen Weg stehen Bäume aus dem Baumkataster. Geht hin, bestimmt sie (deutsch + lateinisch) und holt Punkte: <b>bis 3 Punkte pro Baum</b>. Ziel: mindestens 15 Bäume.`)+`
-   <div class="card"><b>Bestimmt: ${dn.length} Bäume · ${wp} Punkte</b><div class="map" id="mp"></div><p class="small">Grau = noch offen, grün = von euch bestimmt, blau = ihr. Ein Baum öffnet sich, wenn ihr höchstens ${NEAR} m entfernt seid.</p></div>
+  V.innerHTML=head("🔎 Unterwegs bestimmen",`Auf dem ganzen Weg stehen Bäume aus dem Baumkataster. Geht hin, bestimmt sie (deutsch + lateinisch) und holt Punkte: <b>bis 3 Punkte pro Baum</b>. Ziel: <b>mindestens 25 Bäume</b> und dazu alle Posten.`)+`
+   <div class="card"><b>Bestimmt: ${dn.length} von mindestens 25 Bäumen ${dn.length>=25?"✅":""} · ${wp} Punkte</b><div class="map" id="mp"></div><p class="small">Grau = noch offen, grün = von euch bestimmt, blau = ihr. Ein Baum öffnet sich, wenn ihr höchstens ${NEAR} m entfernt seid.</p></div>
    <div id="wf"></div><h3>Nächste Bäume</h3><div id="wl"><p class="small">GPS sucht …</p></div>`;
   const m=L.map("mp").setView(POS?[POS.lat,POS.lon]:[47.553,7.592],POS?17:14);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m);
@@ -518,18 +519,27 @@ function vWalk(){
 
 /* ---------- Artenliste zum Lernen ---------- */
 async function vListe(){
-  await refreshClaims();
-  const map=new Map();const add=(la,de,src,ok)=>{const k=latKey(la);if(!k||k.split(" ").length<2&&!/ /.test(la))return;const e=map.get(k)||{la,de:de||"",src:new Set(),ok:false};if(de&&!e.de)e.de=de;e.src.add(src);if(ok)e.ok=true;map.set(k,e)};
-  doneW("w_arten").filter(a=>a.status!=="abgelehnt").forEach(a=>add(a.data.la,a.data.de,"Wolfgottesacker",true));
-  walkDone().forEach(a=>add(a.data.loesung_la,a.data.loesung_de,"Unterwegs",a.auto_pts>=3));
-  postsFor(GRP).filter(p=>p.tree&&done(p.id)).forEach(p=>add(p.tree.la,p.tree.de[0],"Posten",true));
-  if(done("D"))add("Albizia julibrissin «Ombrella»","Seidenbaum","Hebelplatz",true);
-  CLAIMS.filter(c=>c.grp!==GRP).forEach(c=>add(c.art,"","andere Gruppe",false));
-  const list=[...map.values()].sort((a,b)=>a.la.localeCompare(b.la));
-  V.innerHTML=head("📚 Artenliste zum Lernen",`${list.length} Arten aus eurer Exkursion. Lernt sie für das QV: deutsch und lateinisch, Winterbild (Knospen, Rinde). Arten mit ✔ habt ihr richtig bestimmt.`)+
-   `<div class="card"><table class="timeline">${list.map(e=>`<tr><td>${e.ok?"✔":"·"}</td><td><i>${esc(e.la)}</i><br><span class="small">${esc(e.de||"deutschen Namen selbst nachschlagen")} · ${esc([...e.src].join(", "))}</span></td></tr>`).join("")||'<tr><td>Noch keine Arten. Los geht\'s!</td></tr>'}</table>
-   <button class="btn inline" id="cp">📋 Liste kopieren</button></div>`;
-  $("cp").onclick=()=>{const t=list.map(e=>e.la+"\t"+(e.de||"")).join("\n");try{navigator.clipboard.writeText(t);toast("Kopiert ✅")}catch(e){prompt("Kopieren:",t)}}}
+  V.innerHTML=head("📚 Artenliste zum Lernen","Lädt …");
+  let rows=[];
+  if(LA.demo){rows=ANS.map(a=>({grp:a.grp,post:a.post,la:a.data.la,de:a.data.de,loesung_la:a.data.loesung_la,loesung_de:a.data.loesung_de,baum:a.data.baum,pts:a.auto_pts}))}
+  else{try{rows=await q(client().rpc("exk_artenliste",{ev:EV}))}catch(e){V.innerHTML=head("📚 Artenliste zum Lernen","")+'<div class="msg err">'+esc(e.message)+'</div>';return}}
+  const tree={};Object.values(D.trees).forEach(t=>["A","B","C","E"].forEach(k=>tree[t[k].nr]=t[k]));
+  const map=new Map();const add=(la,de,g,src,ok)=>{const k=latKey(la);if(!k)return;const e=map.get(k)||{la,de:"",gr:new Set(),src:new Set(),mine:false,ok:false};
+    if(de&&!e.de)e.de=de;e.gr.add(g);e.src.add(src);if(g===GRP){e.mine=true;if(ok)e.ok=true}map.set(k,e)};
+  rows.forEach(r=>{if(!r.post)return;
+    if(r.post==="w_arten")add(r.la,r.de,r.grp,"Wolfgottesacker",true);
+    else if(r.post.startsWith("u_"))add(r.loesung_la,r.loesung_de,r.grp,"Unterwegs",r.pts>=3);
+    else if(r.post==="D")add("Albizia julibrissin «Ombrella»","Seidenbaum, Schlafbaum",r.grp,"Hebelplatz",true);
+    else if(r.baum&&tree[r.baum])add(tree[r.baum].la,tree[r.baum].de[0],r.grp,"Posten",true)});
+  const list=[...map.values()].sort((a,b)=>a.la.localeCompare(b.la));const nm=list.filter(e=>e.mine).length;
+  V.innerHTML=head("📚 Artenliste zum Lernen",`<b>${list.length} Arten</b> von der ganzen Klasse, davon ${nm} von eurer Gruppe. Lernt sie für das QV: deutsch und lateinisch, Winterbild (Knospen, Rinde). ✔ = von euch richtig bestimmt. Bei der Arten-Jagd sind die Namen so, wie die Gruppen sie gemeldet haben; die Lehrperson kontrolliert sie.`)+
+   `<div class="card"><div class="tabs" id="lt"><button data-f="all" class="on">Ganze Klasse</button><button data-f="mine">Nur unsere</button></div><table class="timeline" id="ltab"></table>
+   <button class="btn inline" id="cp">📋 Liste kopieren</button> <button class="btn inline" id="rl">↻ Aktualisieren</button></div>`;
+  let f="all";const draw=()=>{const l=list.filter(e=>f==="all"||e.mine);
+    $("ltab").innerHTML=l.map(e=>`<tr><td>${e.ok?"✔":e.mine?"·":""}</td><td><i>${esc(e.la)}</i><br><span class="small">${esc(e.de||"deutschen Namen nachschlagen")} · ${esc([...e.src].join(", "))} · ${esc([...e.gr].sort().map(g=>(D.groups[g]||g).replace("Gruppe ","G")).join(" "))}</span></td></tr>`).join("")||'<tr><td>Noch keine Arten.</td></tr>'};
+  draw();$("lt").querySelectorAll("button").forEach(b=>b.onclick=()=>{f=b.dataset.f;$("lt").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));draw()});
+  $("rl").onclick=vListe;
+  $("cp").onclick=()=>{const t=list.filter(e=>f==="all"||e.mine).map(e=>e.la+"\t"+(e.de||"")).join("\n");try{navigator.clipboard.writeText(t);toast("Kopiert ✅")}catch(e){prompt("Kopieren:",t)}}}
 
 /* Ziel */
 function vZiel(){
