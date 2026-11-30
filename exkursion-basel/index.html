@@ -126,7 +126,7 @@ function postsFor(g){
   return [
     {id:"regeln",ph:"start",ic:"🤝",t:"Regeln und Start",d:"Alle machen mit"},
     {id:"w_platz",ph:"wolf",ic:"🧑‍🏫",t:"QV-Prüfungsplatz",d:"Mit der Lehrperson, 10 Minuten"},
-    {id:"w_arten",ph:"wolf",ic:"🌿",t:"Arten-Jagd",d:"10 bis 20 Arten pro Gruppe"},
+    {id:"w_arten",ph:"wolf",ic:"🌿",t:"Arten-Jagd",d:"10 bis 15 Arten pro Gruppe"},
     {id:"w_ablauf",ph:"wolf",ic:"✂️",t:"Strauchschnitt: Ablauf",d:"10 Schritte richtig ordnen"},
     {id:"w_wissen",ph:"wolf",ic:"🧠",t:"Pflege & Unterhalt: Wissen",d:"8 Prüfungsfragen + eure Tipps"},
     {id:"walk",ph:"jagd",ic:"🔎",t:"Unterwegs bestimmen",d:"Auf dem ganzen Weg Bäume bestimmen – hier gibt es die meisten Punkte"},
@@ -134,10 +134,10 @@ function postsFor(g){
     {id:"B",ph:"jagd",ic:"🌳",t:"Posten 2 · "+t.B.ort,d:"Euer Baum",tree:t.B},
     {id:"C",ph:"jagd",ic:"⛪",t:"Posten 3 · "+t.C.ort,d:"Euer Baum",tree:t.C},
     {id:"D",ph:"jagd",ic:"🌸",t:"Posten 4 · Hebelplatz",d:"Die Seidenbäume – alle Gruppen",hebel:true},
-    {id:"E",ph:"jagd",ic:"⭐",t:"Bonus · "+t.E.ort,d:"Nur wenn ihr vor 10.35 Uhr beim Hebelplatz fertig seid",tree:t.E,bonus:true},
-    {id:"ziel",ph:"bg",ic:"🏁",t:"Ziel: Botanischer Garten",d:"Einchecken bis 11.00 Uhr"},
-    {id:"bg_bonus",ph:"bg",ic:"🌴",t:"Bonus im Gewächshaus",d:"Für alle, die vor 11.00 Uhr da sind",bonus:true},
-    {id:"bg_mini",ph:"bg",ic:"🪴",t:"Mini-Auftrag Gewächshaus",d:"Ab 11.00 Uhr, 10 Minuten"},
+    {id:"E",ph:"jagd",ic:"⭐",t:"Bonus · "+t.E.ort,d:"Nur wenn ihr vor 10.45 Uhr beim Hebelplatz fertig seid",tree:t.E,bonus:true},
+    {id:"ziel",ph:"bg",ic:"🏁",t:"Ziel: Botanischer Garten",d:"Einchecken bis 11.05 Uhr"},
+    {id:"bg_bonus",ph:"bg",ic:"🌴",t:"Bonus im Gewächshaus",d:"Für alle, die vor 11.05 Uhr da sind",bonus:true},
+    {id:"bg_mini",ph:"bg",ic:"🪴",t:"Mini-Auftrag Gewächshaus",d:"Ab 11.05 Uhr, 10 Minuten"},
     {id:"liste",ph:"bg",ic:"📚",t:"Artenliste zum Lernen",d:"Friedhof-Arten der ganzen Klasse + eure Bäume"}
   ]}
 const PH={start:"Start · Bahnhof SBB",wolf:"Wolfgottesacker",jagd:"Baum-Schnitzeljagd",bg:"Botanischer Garten"};
@@ -226,12 +226,12 @@ async function chooseGroup(){
     try{if(LA.demo)store.set("exk:grp",g);else await q(client().from("exk_members").upsert({event:EV,user_id:ME.id,grp:g,name:ME.name}));GRP=g;boot()}catch(e){alert(e.message)}})
 }
 
-function timeline(){return `<table class="timeline"><tr><td>07.30</td><td>Bahnhof SBB: Start, Regeln, GPS</td></tr><tr><td>07.40</td><td>Tram 10/11 bis M-Parc, 10 Min. zu Fuss</td></tr><tr><td>08.00</td><td>Wolfgottesacker: QV-Prüfungsplatz, dann Arten-Jagd</td></tr><tr><td>09.10</td><td>Start Schnitzeljagd (Tram 10/11 bis Bahnhof SBB erlaubt)</td></tr><tr><td>10.35</td><td>Spätestens jetzt beim Hebelplatz</td></tr><tr><td>11.00</td><td>Alle im Botanischen Garten, Mini-Auftrag</td></tr><tr><td>11.20</td><td>Gemeinsamer Abschluss</td></tr></table>`}
+function timeline(){return `<table class="timeline"><tr><td>07.30</td><td>Bahnhof SBB: Start, Regeln, GPS</td></tr><tr><td>07.40</td><td>Tram 10/11 bis M-Parc, 10 Min. zu Fuss</td></tr><tr><td>08.00</td><td>Wolfgottesacker: QV-Prüfungsplatz, dann Arten-Jagd</td></tr><tr><td>08.55</td><td>Start Schnitzeljagd zu Fuss, unterwegs Bäume bestimmen (Tram 10/11 bis Bahnhof SBB erlaubt)</td></tr><tr><td>10.45</td><td>Spätestens jetzt beim Hebelplatz</td></tr><tr><td>10.50</td><td>Wer noch nicht beim Hebelplatz ist: direkt zum Botanischen Garten</td></tr><tr><td>11.05</td><td>Alle im Botanischen Garten, Mini-Auftrag</td></tr><tr><td>11.20</td><td>Gemeinsamer Abschluss</td></tr></table>`}
 
 function stateOf(p,list){
   if(p.id==="walk"||p.id==="liste")return "open";
   if(done(p.id))return "done";
-  if(p.id==="bg_mini"&&!TEST&&now()<todayAt(10,58))return "lock";
+  if(p.id==="bg_mini"&&!TEST&&now()<todayAt(11,3))return "lock";
   if(p.id==="bg_bonus"&&!done("ziel"))return "lock";
   if(p.ph==="jagd"&&!p.bonus&&p.id!=="walk"){const prev=list.filter(x=>x.ph==="jagd"&&!x.bonus&&x.id!=="walk");const i=prev.indexOf(p);if(i>0&&!done(prev[i-1].id))return "lock"}
   if(p.id==="E"&&!done("D"))return "lock";
@@ -240,18 +240,18 @@ function stateOf(p,list){
 function home(){clearMaps();
   const L=postsFor(GRP);let html=`<h1>🌳 Exkursion Basel</h1><p class="sub">${esc(D.groups[GRP]||"Testgruppe")} · <b>${pts()} Punkte</b>${TEST?' · <span class="pill y">Testmodus</span>':""}</p>`;
   if(!POS)html+=`<div class="fb no"><b>📍 GPS ist aus.</b> Tippt oben rechts auf «GPS aus» und erlaubt den Standort. Lasst die App während der Exkursion offen.</div>`;
-  const late=now()>todayAt(10,40)&&!done("D");
-  if(late&&!TEST)html+=`<div class="fb no"><b>⏰ Es ist nach 10.40 Uhr.</b> Lasst die restlichen Posten aus und geht direkt zum Botanischen Garten (Spalengraben 8).</div>`;
+  const late=now()>todayAt(10,50)&&!done("D");
+  if(late&&!TEST)html+=`<div class="fb no"><b>⏰ Es ist nach 10.50 Uhr.</b> Lasst die restlichen Posten aus und geht direkt zum Botanischen Garten (Spalengraben 8).</div>`;
   let ph="";let next=null;
   for(const p of L){if(p.ph!==ph){ph=p.ph;html+=`<h3>${esc(PH[ph])}</h3>`}
     const s=stateOf(p,L);if(s==="open"&&!next&&!["w_arten","walk","liste"].includes(p.id))next=p.id;
     const n=p.id==="w_arten"?doneW("w_arten").length:0;const nw=walkDone().length;
-    const st=p.id==="w_arten"?(n>=10?"✅ ":"")+n+" Arten (10–20)":p.id==="walk"?(nw>=20?"✅ ":"")+nw+"/20 Bäume":p.id==="liste"?"→":s==="done"?"✅":s==="lock"?"🔒":"→";
+    const st=p.id==="w_arten"?(n>=10?"✅ ":"")+n+" Arten (10–15)":p.id==="walk"?(nw>=15?"✅ ":"")+nw+"/15 Bäume":p.id==="liste"?"→":s==="done"?"✅":s==="lock"?"🔒":"→";
     html+=`<div class="item ${s==="done"||(p.id==="w_arten"&&n>=10)?"done":s==="lock"?"lock":""} ${next===p.id?"next":""}" data-p="${p.id}"><div class="ic">${p.ic}</div><div class="tx"><b>${esc(p.t)}</b><span class="small">${esc(p.d)}</span></div><div class="st">${st}</div></div>`}
   html+=`<div class="card"><h2>⏱️ Zeitplan</h2>${timeline()}</div>`;
   V.innerHTML=html;
   V.querySelectorAll("[data-p]").forEach(el=>el.onclick=()=>{const p=L.find(x=>x.id===el.dataset.p);const s=stateOf(p,L);
-    if(s==="lock"){toast(p.id==="bg_mini"?"Der Mini-Auftrag startet um 11.00 Uhr.":p.id==="bg_bonus"?"Zuerst im Botanischen Garten einchecken.":"Zuerst den vorherigen Posten lösen.");return}openPost(p.id)});
+    if(s==="lock"){toast(p.id==="bg_mini"?"Der Mini-Auftrag startet um 11.05 Uhr.":p.id==="bg_bonus"?"Zuerst im Botanischen Garten einchecken.":"Zuerst den vorherigen Posten lösen.");return}openPost(p.id)});
   window.scrollTo(0,0)}
 
 function openPost(id){clearMaps();const p=postsFor(GRP).find(x=>x.id===id);
@@ -280,11 +280,11 @@ function vRegeln(){
    <div class="rule"><div class="ic">🙌</div><div><b>Danke fürs Mitmachen!</b><br>Eine Exkursion ist nicht selbstverständlich. Ihr habt in diesem Semester viel gearbeitet. Wenn ihr heute gut mitmacht, machen wir gerne wieder eine.</div></div>
    <div class="rule"><div class="ic">👥</div><div><b>Alle machen mit.</b> Jede Person hat eine Aufgabe (Fotos, Bestimmen, Lesen, Navigieren). Die Gruppe bleibt immer zusammen.</div></div>
    <div class="rule"><div class="ic">📱</div><div><b>App offen lassen, GPS an.</b> Die Lehrperson sieht, wo ihr seid. Bildschirm nicht sperren. Powerbank dabei?</div></div>
-   <div class="rule"><div class="ic">🔍</div><div><b>Bestimmen, bestimmen, bestimmen!</b> Immer deutsch und lateinisch. Auf dem ganzen Weg bestimmt ihr unter «Unterwegs bestimmen» Bäume aus dem Baumkataster. Ziel: mindestens 20 Bäume unterwegs und dazu alle Posten. Bestimmungs-Apps sind erlaubt.</div></div>
+   <div class="rule"><div class="ic">🔍</div><div><b>Bestimmen, bestimmen, bestimmen!</b> Immer deutsch und lateinisch. Auf dem ganzen Weg bestimmt ihr unter «Unterwegs bestimmen» Bäume aus dem Baumkataster. Ziel: 15 Bäume unterwegs und dazu alle Posten, weitere Bäume geben Bonuspunkte. Bestimmungs-Apps sind erlaubt.</div></div>
    <div class="rule"><div class="ic">📚</div><div><b>Eure Funde werden zur Lernliste.</b> Alle Arten, die die Klasse auf dem Friedhof meldet, kommen in eine gemeinsame «Artenliste». Dazu seht ihr eure eigenen Bäume von unterwegs und von den Posten mit Lösung. Mit ihr lernt ihr nach der Exkursion weiter.</div></div>
    <div class="rule"><div class="ic">🕊️</div><div><b>Mit Respekt:</b> Pflanzen auf dem Friedhof respektieren und nichts abschneiden, leise sein.</div></div>
    <div class="rule"><div class="ic">🆘</div><div><b>Bei Problemen</b> unten auf «Hilfe» tippen. Kommt ihr nicht weiter, ruft ihr die Lehrperson über Teams an.</div></div>
-   <div class="rule"><div class="ic">⏰</div><div><b>Um 11.00 Uhr</b> sind alle im Botanischen Garten. Abschluss um 11.20 Uhr. Znüni bringt ihr selbst mit.</div></div>
+   <div class="rule"><div class="ic">⏰</div><div><b>Um 11.05 Uhr</b> sind alle im Botanischen Garten. Abschluss um 11.20 Uhr. Znüni bringt ihr selbst mit.</div></div>
    <label><input type="checkbox" id="ok1"> Wir haben die Regeln gelesen und machen alle mit.</label>
    <label>Wer ist heute in der Gruppe?</label><input class="fld" id="names" placeholder="Vornamen, durch Komma getrennt">
    <button class="btn primary" id="go">Los geht's</button></div>`;
@@ -311,8 +311,8 @@ function strRef(lat){const k=nrm(lat);if(D.str[latKey(lat)])return D.str[latKey(
   const two=latKey(lat);for(const key in D.str){if(two.startsWith(key))return D.str[key]}return null}
 function vArten(){
   const mine=doneW("w_arten");
-  V.innerHTML=head("🌿 Arten-Jagd Wolfgottesacker","Ziel: <b>10 bis 20 Arten pro Gruppe</b> (mehr als 20 geht nicht, damit auch die anderen Gruppen etwas finden). Ist eine Art schon von einer anderen Gruppe gemeldet, ist sie gesperrt. Alle Funde der Klasse ergeben zusammen eine <b>Artenliste zum Lernen</b>.")+`
-  <div class="card"><b>Eure Arten: ${mine.length} (Ziel 10–20)</b> ${mine.length>=20?"✅ Maximum erreicht":mine.length>=10?"✅":""} · <span class="small">Pro Art: deutsch + lateinisch + Foto. Bei <b>Sträuchern</b> zusätzlich Wuchsform, Blüte am ein- oder mehrjährigen Holz und Schnittempfehlung.</span>
+  V.innerHTML=head("🌿 Arten-Jagd Wolfgottesacker","Ziel: <b>10 bis 15 Arten pro Gruppe</b> (mehr als 15 geht nicht, damit auch die anderen Gruppen etwas finden und die Zeit reicht). Ist eine Art schon von einer anderen Gruppe gemeldet, ist sie gesperrt. Alle Funde der Klasse ergeben zusammen eine <b>Artenliste zum Lernen</b>.")+`
+  <div class="card"><b>Eure Arten: ${mine.length} (Ziel 10–15)</b> ${mine.length>=15?"✅ Maximum erreicht":mine.length>=10?"✅":""} · <span class="small">Pro Art: deutsch + lateinisch + Foto. Bei <b>Sträuchern</b> zusätzlich Wuchsform, Blüte am ein- oder mehrjährigen Holz und Schnittempfehlung.</span>
    <div class="chips" style="margin-top:8px">${mine.map(a=>`<span class="chip mine">${esc(a.data.de)} <i>${esc(a.data.la)}</i></span>`).join("")||'<span class="small">noch keine</span>'}</div></div>
   <div class="card" id="frm">
    ${!inWolf()&&!TEST?'<div class="fb half">📍 Ihr seid noch nicht im Wolfgottesacker (oder GPS ungenau). Melden geht nur vor Ort.</div>':""}
@@ -334,7 +334,7 @@ function vArten(){
   MAPS.push(()=>{});
   $("go").onclick=async()=>{
     const fb=$("fb");fb.innerHTML="";const typ=chosen($("typ")),de=$("de").value.trim(),la=$("la").value.trim();
-    if(doneW("w_arten").length>=20){fb.innerHTML='<div class="fb ok">Ihr habt 20 Arten – das Maximum. Super! Weiter mit dem nächsten Auftrag.</div>';return}
+    if(doneW("w_arten").length>=15){fb.innerHTML='<div class="fb ok">Ihr habt 15 Arten – das Maximum. Super! Weiter mit dem nächsten Auftrag.</div>';return}
     if(!inWolf()&&!TEST){fb.innerHTML='<div class="fb no">Melden geht nur im Wolfgottesacker.</div>';return}
     if(!$("ph").files[0]){fb.innerHTML='<div class="fb no">Bitte zuerst ein Foto machen.</div>';return}
     if(typ<0||!de||latKey(la).split(" ").length<2){fb.innerHTML='<div class="fb no">Bitte Typ, deutschen und lateinischen Namen (Gattung + Art) eingeben.</div>';return}
@@ -489,8 +489,8 @@ const walkDone=()=>walkAll().filter(a=>!(a.data&&a.data.nb));
 const NEAR=22;
 function vWalk(){
   const dn=walkDone();const doneSet=new Set(walkAll().map(a=>a.post.slice(2)));const wp=dn.reduce((s,a)=>s+a.auto_pts,0);
-  V.innerHTML=head("🔎 Unterwegs bestimmen",`Auf dem ganzen Weg stehen Bäume aus dem Baumkataster. Geht hin, bestimmt sie (deutsch + lateinisch) und holt Punkte: <b>bis 3 Punkte pro Baum</b>. Ziel: <b>mindestens 20 Bäume</b> und dazu alle Posten.`)+`
-   <div class="card"><b>Bestimmt: ${dn.length} von mindestens 20 Bäumen ${dn.length>=20?"✅":""} · ${wp} Punkte</b><div class="map" id="mp"></div><p class="small">Grau = noch offen, grün = von euch bestimmt, blau = ihr. Ein Baum öffnet sich, wenn ihr höchstens ${NEAR} m entfernt seid.</p></div>
+  V.innerHTML=head("🔎 Unterwegs bestimmen",`Auf dem ganzen Weg stehen Bäume aus dem Baumkataster. Geht hin, bestimmt sie (deutsch + lateinisch) und holt Punkte: <b>bis 3 Punkte pro Baum</b>. Ziel: <b>15 Bäume</b> und dazu alle Posten. Jeder weitere Baum gibt Bonuspunkte.`)+`
+   <div class="card"><b>Bestimmt: ${dn.length} von 15 Bäumen ${dn.length>=15?"✅ Ziel erreicht, jeder weitere Baum ist Bonus":""} · ${wp} Punkte</b><div class="map" id="mp"></div><p class="small">Grau = noch offen, grün = von euch bestimmt, blau = ihr. Ein Baum öffnet sich, wenn ihr höchstens ${NEAR} m entfernt seid.</p></div>
    <div id="wf"></div><h3>Nächste Bäume</h3><div id="wl"><p class="small">GPS sucht …</p></div>`;
   const m=L.map("mp").setView(POS?[POS.lat,POS.lon]:[47.553,7.592],POS?17:14);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m);
@@ -556,17 +556,17 @@ async function vListe(){
 
 /* Ziel */
 function vZiel(){
-  if(done("ziel")){const a=doneW("ziel")[0];V.innerHTML=head("🏁 Angekommen!","Eingecheckt um "+hm(new Date(a.created_at))+" Uhr.")+`<div class="card"><p>Wartet beim Eingang auf die Lehrperson. Bis 11.00 Uhr könnt ihr den <b>Bonus im Gewächshaus</b> lösen.</p></div><button class="btn primary" onclick="openPost('bg_bonus')">🌴 Zum Bonus</button>`;return}
+  if(done("ziel")){const a=doneW("ziel")[0];V.innerHTML=head("🏁 Angekommen!","Eingecheckt um "+hm(new Date(a.created_at))+" Uhr.")+`<div class="card"><p>Wartet beim Eingang auf die Lehrperson. Bis 11.05 Uhr könnt ihr den <b>Bonus im Gewächshaus</b> lösen.</p></div><button class="btn primary" onclick="openPost('bg_bonus')">🌴 Zum Bonus</button>`;return}
   V.innerHTML=head("🏁 Ziel: Botanischer Garten","Spalengraben 8, beim Spalentor. Eingang Gewächshäuser.")+`<div class="card"><div class="dist" id="dst">GPS sucht …</div><div class="map" id="mp"></div><button class="btn inline" id="nav">🧭 Route öffnen</button></div><div id="task"></div>`;
   mkMap($("mp"),D.bg.lat,D.bg.lon,"Botanischer Garten");
   $("nav").onclick=()=>window.open(`https://www.google.com/maps/dir/?api=1&destination=${D.bg.lat},${D.bg.lon}&travelmode=walking`,"_blank");
   let shown=false;const upd=()=>{if(!POS)return;const d=dist(POS.lat,POS.lon,D.bg.lat,D.bg.lon);$("dst").textContent=fmtM(d)+" entfernt";
     if(!shown&&(d<D.bg.r||TEST)){shown=true;$("task").innerHTML='<button class="btn primary" id="go">✅ Wir sind alle da – einchecken</button>';
-      $("go").onclick=async()=>{$("go").disabled=true;const ok=now()<=todayAt(11,0);try{await save("ziel",{zeit:new Date().toISOString(),puenktlich:ok},ok?3:0,false);vZiel()}catch(e){alert(e.message);$("go").disabled=false}}}};
+      $("go").onclick=async()=>{$("go").disabled=true;const ok=now()<=todayAt(11,5);try{await save("ziel",{zeit:new Date().toISOString(),puenktlich:ok},ok?3:0,false);vZiel()}catch(e){alert(e.message);$("go").disabled=false}}}};
   MAPS.push(upd);upd();if(TEST)upd.call()}
 function vBgBonus(){
   if(done("bg_bonus")){V.innerHTML=head("🌴 Bonus im Gewächshaus","Abgegeben. Die Lehrperson bewertet.");return}
-  V.innerHTML=head("🌴 Bonus im Gewächshaus","Für alle, die vor 11.00 Uhr da sind. Bleibt in den Gewächshäusern leise und berührt die Pflanzen nicht.")+`<div class="card">
+  V.innerHTML=head("🌴 Bonus im Gewächshaus","Für alle, die vor 11.05 Uhr da sind. Bleibt in den Gewächshäusern leise und berührt die Pflanzen nicht.")+`<div class="card">
    <p>Sucht im <b>Tropenhaus</b> eine Pflanze, die man bei uns als <b>Zimmerpflanze</b> kauft. Ihr erkennt sie, sie steht hier aber oft viel grösser!</p>
    ${photoField("ph1","📷 Foto der Pflanze mit Etikett")}
    <label>Deutscher Name</label><input class="fld" id="de"><label>Lateinischer Name</label><input class="fld" id="la">
@@ -593,7 +593,7 @@ function help(){clearMaps();
    <div class="rule"><div class="ic">📍</div><div><b>GPS:</b> Weg von hohen Häusern ins Freie stehen, 30 Sekunden warten. Beim Handy «Genauer Standort» einschalten und den Stromsparmodus ausschalten. App offen lassen, Bildschirm nicht sperren. Neu laden geht jederzeit, der Fortschritt bleibt gespeichert. <a href="#" id="gh">Anleitung Standort erlauben</a></div></div>
    <div class="rule"><div class="ic">🗺️</div><div><b>Weg nicht gefunden:</b> Beim Posten auf «Route in Karten-App öffnen» tippen.${nxt?" Nächster Posten: <b>"+esc(nxt.t)+"</b>.":""}</div></div>
    <div class="rule"><div class="ic">🌳</div><div><b>Baum nicht gefunden:</b> Er steht genau beim Marker. Schaut auf Rinde, Knospen und Früchte. Bestimmungs-Apps sind erlaubt.</div></div>
-   <div class="rule"><div class="ic">⏰</div><div><b>Zu spät:</b> Nach 10.40 Uhr direkt zum Botanischen Garten gehen.</div></div></div>
+   <div class="rule"><div class="ic">⏰</div><div><b>Zu spät:</b> Nach 10.50 Uhr direkt zum Botanischen Garten gehen.</div></div></div>
    <div class="card"><h2>Kommt ihr nicht weiter?</h2><label>Was ist das Problem?</label><textarea class="fld" id="msg"></textarea>
    <button class="btn red" id="call">📞 Lehrperson Abt anrufen (Teams)</button><div id="fb"></div></div>`;
   $("gh").onclick=e=>{e.preventDefault();gpsHelp()};
