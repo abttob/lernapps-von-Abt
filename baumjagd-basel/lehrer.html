@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="de-CH"><head><meta charset="UTF-8"><script src="/lib/la-guard.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Winter-Baumjagd Basel · Lehrperson</title>
+<link rel="stylesheet" href="../belagsaufbau/assets/app.css"><link rel="stylesheet" href="/lib/leaflet/leaflet.css">
+<style>.wrap{max-width:1150px}table.pr{border-collapse:collapse;width:100%;font-size:.92rem;background:#fff}table.pr th,table.pr td{border:1px solid var(--line);padding:.45rem .5rem;text-align:center}
+table.pr th{background:#e8f6e2}table.pr td:first-child{text-align:left;font-weight:800}.ok{background:#d6f5d3}.half{background:#fff0b8}.no{background:#fde0de}#tmap{height:420px;border-radius:16px;border:3px solid var(--line)}</style></head><body>
+<div class="hero"><a href="./">← Baumjagd</a><div class="who" id="who"></div><h1>👩‍🏫 Baumjagd: Live-Übersicht</h1><p>Gruppen, Punkte, Posten und letzte GPS-Position · aktualisiert alle 30 Sekunden</p></div>
+<div class="wrap" id="root"><div class="card">Lädt …</div></div>
+<script src="/lib/supabase-2.45.4.min.js"></script>
+<script src="../belagsaufbau/assets/config.js"></script><script src="../belagsaufbau/assets/core.js"></script>
+<script src="/lib/leaflet/leaflet.js"></script><script src="data.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=LA.esc,SLUG='baumjagd-basel';let M=null,LY=null;
+const ago=t=>{if(!t)return'–';const m=Math.round((Date.now()-t)/60000);return m<1?'jetzt':m+' min'};
+const pts=d=>d.points||0;
+async function draw(){
+ let profs,prog;try{[profs,prog]=await Promise.all([LA.profiles(),LA.allProgress()])}catch(e){$('#tab').innerHTML='<div class="msg err">'+esc(e.message)+'</div>';return}
+ const nm={};profs.forEach(p=>nm[p.id]=p.name);
+ const rows=prog.filter(r=>r.slug===SLUG&&r.data&&r.data.grp).map(r=>Object.assign({who:nm[r.user_id]||'?'},r.data)).sort((a,b)=>pts(b)-pts(a)||(a.end||9e15)-(b.end||9e15));
+ $('#tab').innerHTML=`<table class="pr"><tr><th>Gruppe</th><th>Handy</th><th>Punkte</th>${BJ.posts.map(p=>`<th title="${esc(p.full)}">${p.n}</th>`).join('')}<th>🌿</th><th>🏁</th><th>GPS</th></tr>
+ ${rows.map(d=>`<tr><td>${esc(d.grp.replace('G','Gruppe '))}<br><small>${esc(d.names||'')}</small></td><td>${esc(d.who)}</td><td><b>${pts(d)}</b></td>
+  ${BJ.posts.map(p=>{const x=(d.done||{})[p.n];if(!x)return'<td>–</td>';const s=(x.name||0)+(x.bot||0)+(x.mq?1:0)+(x.vq?1:0);return`<td class="${x.name===2?'ok':x.name===1?'half':'no'}" title="Name ${x.name} · bot ${x.bot||0} · Merkmal ${x.mq?'✓':'✗'} · L35 ${x.vq?'✓':'✗'}">${s}</td>`}).join('')}
+  <td>${(d.bingo||[]).length}/6</td><td>${d.word?'✅':''}</td><td>${d.pos?ago(d.pos.t):'–'}</td></tr>`).join('')||'<tr><td colspan="16">Noch keine Gruppe gestartet.</td></tr>'}</table>
+  <p class="small">Farbe: grün = Name im 1. Versuch, gelb = später, rot = aufgelöst. Zahl = Punkte am Posten (max. 5).</p>`;
+ if(!M){M=L.map('tmap').setView([47.5555,7.584],15);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(M);
+  BJ.posts.forEach(p=>L.circleMarker([p.lat,p.lon],{radius:8,color:'#2f7d3a',fillColor:'#6fcf6a',fillOpacity:.9}).addTo(M).bindTooltip(p.n+' '+p.full));
+  L.circleMarker(BJ.bg,{radius:9,color:'#c0392b'}).addTo(M).bindTooltip('Botanischer Garten');LY=L.layerGroup().addTo(M)}
+ LY.clearLayers();rows.forEach(d=>{if(d.pos)L.marker([d.pos.lat,d.pos.lon]).addTo(LY).bindTooltip(d.grp.replace('G','G')+' · '+ago(d.pos.t),{permanent:true})});
+}
+LA.requireLogin().then(()=>{LA.who($('#who'));
+ if(LA.user.role!=='teacher'){$('#root').innerHTML='<div class="card"><b>Nur für Lehrpersonen.</b></div>';return}
+ $('#root').innerHTML=`<div class="card"><b>Lösungswort: ${BJ.word}</b> · ${BJ.posts.map(p=>p.n+' '+esc(p.de)+' ('+p.letter+')').join(' · ')}</div><div class="card" id="tab">Lädt …</div><div class="card"><div id="tmap"></div></div>`;
+ draw();setInterval(draw,30000)});
+</script></body></html>

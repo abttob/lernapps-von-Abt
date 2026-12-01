@@ -1,0 +1,83 @@
+<!DOCTYPE html><html lang="de-CH"><head><meta charset="UTF-8"><script src="/lib/la-guard.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Winter-Baumjagd Basel · 16.12.2026</title>
+<link rel="preconnect" href="https://bbgqfuyezgxdcjcncrel.supabase.co" crossorigin>
+<link rel="stylesheet" href="../belagsaufbau/assets/app.css"><link rel="stylesheet" href="/lib/leaflet/leaflet.css">
+<style>
+.post{display:flex;gap:.8rem;align-items:center;background:#fff;border:3px solid var(--line);border-radius:18px;padding:.8rem 1rem;margin:.55rem 0;cursor:pointer;font-weight:700}
+.post .nr{flex:0 0 44px;height:44px;border-radius:50%;background:#e6f5e1;color:var(--green-d);display:grid;place-items:center;font-weight:900;font-size:1.1rem}
+.post.done{border-color:var(--green);background:#f1fbef}.post.done .nr{background:var(--green);color:#fff}
+.post.lock{opacity:.45;cursor:default}.post.next{border-color:var(--sun);box-shadow:0 0 0 3px #fff2b8}
+.post .tx{flex:1}.post .tx small{display:block}
+#map{height:260px;border-radius:16px;border:3px solid var(--line);margin:.6rem 0}
+.fld{width:100%;font:inherit;font-size:1.1rem;padding:.8rem 1rem;border:3px solid var(--line);border-radius:14px;margin:.3rem 0}
+.letters{display:flex;gap:.3rem;flex-wrap:wrap;margin:.4rem 0}.letters b{width:2.1rem;height:2.4rem;display:grid;place-items:center;border:3px solid var(--line);border-radius:10px;background:#fff;font-size:1.3rem}
+.letters b.on{background:var(--sun);border-color:#e0b100}
+.pts{font-size:2rem;font-weight:900;color:var(--green-d)}
+.gps{font-weight:800;padding:.35rem .7rem;border-radius:999px;background:#eef6ea;display:inline-block}
+.opt.no{background:#fde0de;border-color:var(--red)}
+.grp{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}.grp .btn{margin:0}
+</style></head><body>
+<div id="app"><div class="wrap" style="margin-top:3rem"><div class="card" style="text-align:center"><div style="font-size:3rem">🌳</div><b>Baumjagd startet …</b></div></div></div>
+<script src="/lib/supabase-2.45.4.min.js"></script>
+<script src="../belagsaufbau/assets/config.js"></script><script src="../belagsaufbau/assets/core.js"></script>
+<script src="/lib/leaflet/leaflet.js"></script><script src="data.js"></script>
+<script>
+const SLUG='baumjagd-basel',$=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const APP=$('#app'),P=BJ.posts;let S=null,MAP=null,ME=null,WATCH=null,POS=null;
+const fold=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/ae/g,'a').replace(/oe/g,'o').replace(/ue/g,'u').replace(/ph/g,'f').replace(/th/g,'t').replace(/[^a-z]/g,'');
+function lev(a,b){const m=a.length,n=b.length;const d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]==b[j-1]?0:1));return d[m][n]}
+function okName(inp,acc){const x=fold(inp);if(x.length<3)return false;return acc.some(a=>{const y=fold(a);return x===y||lev(x,y)<=(y.length>7?2:1)||(x.length>=4&&y.endsWith(x)&&x.length>=y.length-3)})}
+function okBot(inp,la){const g=fold(la.split(' ')[0]),x=fold(inp);return x.length>=4&&(x.startsWith(g)||lev(x.slice(0,g.length),g)<=1)}
+function dist(a,b,c,d){const R=6371e3,t=Math.PI/180,x=(d-b)*t*Math.cos((a+c)/2*t),y=(c-a)*t;return Math.round(Math.sqrt(x*x+y*y)*R)}
+function pts(){let s=0;Object.values(S.done).forEach(d=>s+=(d.name||0)+(d.bot||0)+(d.mq?1:0)+(d.vq?1:0));s+=Math.min(6,(S.bingo||[]).length);if(S.word)s+=5;return s}
+function save(){const n=Object.keys(S.done).length;S.points=pts();S.pos=POS;S.t=Date.now();return LA.saveProgress(SLUG,Object.assign({},S,{progressPct:Math.round(n/10*100),pct:Math.round(n/10*100)}))}
+function shell(inner,sub){APP.innerHTML=`<div class="hero"><a href="../">← Alle Apps</a><div class="who" id="who"></div><h1>🌳 Winter-Baumjagd Basel</h1><p>${sub||'Mittwoch, 16.12.2026 · Bäume im Winter bestimmen'}</p></div><div class="wrap">${inner}</div>`;LA.who($('#who'));window.scrollTo(0,0)}
+function startGps(){if(WATCH||!navigator.geolocation)return;WATCH=navigator.geolocation.watchPosition(p=>{POS={lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy),t:Date.now()};if(ME&&MAP)ME.setLatLng([POS.lat,POS.lon]);const g=$('#gps');if(g&&window.TGT)g.textContent=`📍 noch ca. ${dist(POS.lat,POS.lon,TGT.lat,TGT.lon)} m`},()=>{},{enableHighAccuracy:true,maximumAge:15000});setInterval(()=>{if(POS&&S&&S.grp)save()},90000)}
+function unlocked(n){return n===1||!!S.done[n-1]}
+function home(){
+ if(!S.grp){shell(`<div class="card"><h2>Welche Gruppe seid ihr?</h2><p class="small">Ein Handy pro Gruppe. Papier-Laufzettel gilt immer.</p><div class="grp">${[1,2,3,4,5,6].map(g=>`<button class="btn" data-g="${g}">Gruppe ${g}</button>`).join('')}</div>
+  <input class="fld" id="names" placeholder="Eure Vornamen (z. B. Lea, Tim, Noah)"></div>`);
+  APP.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{S.grp='G'+b.dataset.g;S.names=$('#names').value.trim();S.start=Date.now();await save();home()});return}
+ const nxt=P.find(p=>!S.done[p.n]);const L=P.map(p=>S.done[p.n]?p.letter:'');
+ shell(`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>Gruppe ${S.grp.slice(1)}</b> <small>${esc(S.names||'')}</small><div class="small">${Object.keys(S.done).length} von 10 Bäumen</div></div><div class="pts">${pts()} P.</div></div>
+  <div class="letters">${L.map(x=>`<b class="${x?'on':''}">${x||'?'}</b>`).join('')}</div><small>Eure Buchstaben. Am Schluss ergeben sie neu geordnet das Lösungswort.</small></div>
+  <div class="card">${P.map(p=>{const d=S.done[p.n],u=unlocked(p.n);return (p.n===9?`<div class="post ${(S.bingo||[]).length?'done':''}" data-bg="1"><div class="nr">🌿</div><div class="tx">Botanischer Garten<small>Knospen-Bingo: ${(S.bingo||[]).length} von 6</small></div></div>`:'')+
+   `<div class="post ${d?'done':u?(nxt&&nxt.n===p.n?'next':''):'lock'}" data-n="${p.n}"><div class="nr">${d?'✓':p.n}</div><div class="tx">${d?esc(p.full):'Posten '+p.n}<small>${esc(p.ort)}${d?' · Buchstabe '+p.letter:''}</small></div><div>${u?'›':'🔒'}</div></div>`}).join('')}
+   <div class="post ${S.word?'done':Object.keys(S.done).length===10?'next':'lock'}" data-fin="1"><div class="nr">🏁</div><div class="tx">Lösungswort<small>${S.word?'gelöst: '+BJ.word:'nach Posten 10'}</small></div></div></div>
+  <p class="small">Daten: Baumkataster Basel-Stadt. Bei Problemen: Papier weiterführen, Lehrperson 079 257 84 82.</p>`);
+ APP.querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{const n=+e.dataset.n;if(unlocked(n))post(n)});
+ $('[data-bg]').onclick=bingo;$('[data-fin]').onclick=()=>{if(Object.keys(S.done).length===10||S.word)fin()};
+}
+function post(n){
+ const p=P.find(x=>x.n===n),d=S.done[n]||{};window.TGT=p;
+ const mc=(k,[q,o,r])=>`<div class="card"><div class="q" style="font-size:1.05rem">${esc(q)}</div>${o.map((x,i)=>`<button class="opt ${d[k]!=null?(i===r?'ok':(d[k+'a']===i?'no':'')):''}" data-k="${k}" data-i="${i}" ${d[k]!=null?'disabled':''}><span class="k">${'ABCD'[i]}</span>${esc(x)}</button>`).join('')}</div>`;
+ shell(`<div class="card"><a href="#" id="back">← Übersicht</a><h2 style="margin:.4rem 0">Posten ${n} · ${esc(p.ort)}</h2><p>🔎 ${esc(p.clue)}</p>
+  <div id="map"></div><span class="gps" id="gps">📍 GPS wird gesucht …</span> <a class="small" target="_blank" href="https://opendatabs.github.io/map-links/?lat=${p.lat}&lon=${p.lon}&p1=Baumkataster&p2=BA_Baeume">Baumkataster öffnen</a></div>
+  <div class="card"><b>Wie heisst euer Baum auf Deutsch?</b>${d.name!=null?`<div class="msg ok">✅ ${esc(p.full)} · Buchstabe <b>${p.letter}</b> (${p.pos}. Buchstabe von «${esc(p.de)}»)</div>`:`<input class="fld" id="de" placeholder="Deutscher Name"><button class="btn" id="chk">Prüfen</button><div id="fb"></div>`}
+  ${d.name!=null?(d.bot!=null?`<div class="small">Botanisch: <b>${esc(p.la)}</b> ${d.bot?'✅ +1':''}</div>`:`<b>Botanischer Name (Gattung reicht für +1)</b><input class="fld" id="bo" placeholder="z. B. Tilia …"><button class="btn sec" id="cbo">Prüfen</button>`):''}</div>
+  ${d.name!=null?mc('mq',p.mq)+mc('vq',p.vq):''}
+  <button class="btn sec" id="back2">Zur Übersicht</button>`,`Posten ${n} von 10`);
+ $('#back').onclick=e=>{e.preventDefault();home()};$('#back2').onclick=home;
+ try{if(MAP){MAP.remove();MAP=null}MAP=L.map('map').setView([p.lat,p.lon],18);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(MAP);
+  L.circleMarker([p.lat,p.lon],{radius:11,color:'#2f7d3a',fillColor:'#6fcf6a',fillOpacity:.9}).addTo(MAP).bindTooltip('Euer Baum');
+  ME=L.circleMarker(POS?[POS.lat,POS.lon]:[0,0],{radius:7,color:'#2e86c1',fillColor:'#2e86c1',fillOpacity:1}).addTo(MAP);
+  if(POS){$('#gps').textContent=`📍 noch ca. ${dist(POS.lat,POS.lon,p.lat,p.lon)} m`}}catch(e){$('#map').innerHTML='<p class="small" style="padding:1rem">Karte nicht verfügbar. Nutzt den QR-Code auf dem Laufzettel.</p>'}
+ const C=$('#chk');if(C)C.onclick=async()=>{const v=$('#de').value;d.tries=(d.tries||0)+1;
+  if(okName(v,p.acc)){d.name=d.tries===1?2:1;S.done[n]=d;await save();post(n)}
+  else{$('#fb').innerHTML=`<div class="msg err">Leider nicht. Versuch ${d.tries}. Schaut nochmals Rinde, Knospen und Früchte an (Bestimmungskarte!).</div>`+(d.tries>=3?`<button class="btn warn" id="skip">Auflösen (0 Punkte)</button>`:'');
+   const k=$('#skip');if(k)k.onclick=async()=>{d.name=0;S.done[n]=d;await save();post(n)}}};
+ const B=$('#cbo');if(B)B.onclick=async()=>{d.bot=okBot($('#bo').value,p.la)?1:0;S.done[n]=d;await save();post(n)};
+ APP.querySelectorAll('.opt[data-k]').forEach(b=>b.onclick=async()=>{const k=b.dataset.k,i=+b.dataset.i,r=p[k][2];d[k]=i===r;d[k+'a']=i;S.done[n]=d;await save();post(n)});
+}
+function bingo(){S.bingo=S.bingo||[];S.bn=S.bn||{};
+ shell(`<div class="card"><a href="#" id="back">← Übersicht</a><h2>🌿 Knospen-Bingo</h2><p>Botanischer Garten, Eingang Spalengraben 8 (Eintritt frei, 8 bis 17 Uhr). Findet zu jedem Feld eine Pflanze, lest das Schild ab und fotografiert sie. Pro Feld 1 Punkt.</p>
+ ${BJ.bingo.map((b,i)=>`<label class="post" style="cursor:default"><input type="checkbox" data-b="${i}" ${S.bingo.includes(i)?'checked':''} style="width:28px;height:28px"><div class="tx">${esc(b)}<input class="fld" data-t="${i}" value="${esc(S.bn[i]||'')}" placeholder="Pflanze vom Schild"></div></label>`).join('')}
+ <button class="btn" id="sv">Speichern</button></div>`,'Botanischer Garten');
+ $('#back').onclick=e=>{e.preventDefault();home()};
+ $('#sv').onclick=async()=>{S.bingo=[...APP.querySelectorAll('[data-b]')].filter(x=>x.checked&&APP.querySelector(`[data-t="${x.dataset.b}"]`).value.trim().length>2).map(x=>+x.dataset.b);APP.querySelectorAll('[data-t]').forEach(x=>S.bn[x.dataset.t]=x.value.trim());await save();home()}}
+function fin(){shell(`<div class="card"><a href="#" id="back">← Übersicht</a><h2>🏁 Lösungswort</h2><div class="letters">${P.map(p=>`<b class="on">${p.letter}</b>`).join('')}</div>
+ ${S.word?`<div class="msg ok">✅ ${BJ.word}! Gratulation. Total ${pts()} Punkte. Ab zum Treffpunkt im Schützenmattpark.</div>`:`<p>Ordnet die Buchstaben neu. Tipp: Das ist das Thema des Tages.</p><input class="fld" id="w" placeholder="Lösungswort"><button class="btn" id="cw">Prüfen</button><div id="fb"></div>`}</div>`,'Finale');
+ $('#back').onclick=e=>{e.preventDefault();home()};const c=$('#cw');if(c)c.onclick=async()=>{if(fold($('#w').value)===fold(BJ.word)){S.word=true;S.end=Date.now();await save();fin()}else $('#fb').innerHTML='<div class="msg err">Noch nicht. Probiert weiter!</div>'}}
+LA.requireLogin().then(()=>{const pr=LA.getProgress(SLUG);S=Object.assign({grp:null,done:{},bingo:[],bn:{},word:false},pr&&pr.data||{});startGps();home()});
+</script></body></html>
