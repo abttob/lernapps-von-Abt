@@ -15,7 +15,7 @@ function tone(f,d=.15,t='sine',v=.15,delay=0){if(muted)return;try{AC=AC||new (wi
 const SND={tick:()=>tone(880,.08,'square',.06),join:()=>{tone(660,.1);tone(990,.15,'sine',.15,.1)},end:()=>[523,392,330,262].forEach((f,i)=>tone(f,.25,'triangle',.18,i*.15)),
  fan:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.18,i*.13)),drum:()=>{for(let i=0;i<10;i++)tone(120+i*8,.07,'square',.05,i*.07)},grow:()=>[392,523,659].forEach((f,i)=>tone(f,.2,'sine',.12,i*.12))};
 function confetti(n=60){for(let i=0;i<n;i++){const s=document.createElement('div');s.className='confetti';s.textContent=['🌸','🌼','🍃','🌷','✨','🌻'][i%6];s.style.left=Math.random()*100+'vw';s.style.animationDuration=(2.5+Math.random()*2.5)+'s';s.style.animationDelay=Math.random()*1.2+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),6000)}}
-function qr(el,text){const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+function qr(el,text){const s=document.createElement('script');s.src='/lib/qrcode-generator.js';
  const fb=()=>{el.innerHTML='<img src="qr.png" width="260" alt="QR-Code"><div style="color:#243238;font-weight:800;font-size:.9rem">dann Code eingeben</div>'};s.onload=()=>{try{const q=qrcode(0,'M');q.addData(text);q.make();el.innerHTML=q.createImgTag(7,0)}catch(e){fb()}};s.onerror=fb;document.head.appendChild(s)}
 
 /* ================= LEHRPERSON (Beamer) ================= */

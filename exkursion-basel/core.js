@@ -48,8 +48,8 @@ const Local={
 const Sup={
  demo:false,sb:null,
  async init(){
-  if(!window.supabase){await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';s.onload=ok;s.onerror=()=>no(new Error('Supabase konnte nicht geladen werden.'));document.head.appendChild(s)})}
-  Sup.sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,lock:(n,t,fn)=>fn()}});
+  if(!window.supabase){if(window.LAGuard)await LAGuard.loadSupabase();else await new Promise((ok,no)=>{const s=document.createElement('script');s.src='/lib/supabase-2.45.4.min.js';s.onload=ok;s.onerror=()=>no(new Error('Supabase konnte nicht geladen werden.'));document.head.appendChild(s)})}
+  Sup.sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,lock:(n,t,fn)=>fn()}});
  },
  err(e){const m=(e&&e.message)||String(e);
   if(/Klassencode/i.test(m))return new Error('Klassencode falsch.');

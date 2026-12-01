@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="de-CH">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script src="/lib/la-guard.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>IT-Onboarding – BBZ BL</title>
 <meta name="theme-color" content="#205C90">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="assets/style.css">
 <style>
   .layout{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:start}
@@ -334,8 +334,8 @@
     setRes('<span class="spinner dark"></span> PDF wird geprüft …', true);
     try{
       if(!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") throw new Error("Das ist kein PDF. Speichere das Word-Dokument als PDF.");
-      await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
-      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      await loadScript("/lib/pdfjs/pdf.js");
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "/lib/pdfjs/pdf.worker.js";
       const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
       const meta = await pdf.getMetadata().catch(() => ({}));
       const info = (meta && meta.info) || {};
@@ -353,7 +353,7 @@
     if(!f) return;
     setRes('<span class="spinner dark"></span> Foto wird geprüft …', true);
     try{
-      await loadScript("https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js");
+      await loadScript("/lib/jsQR-1.4.0.js");
       const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("Das Foto konnte nicht gelesen werden.")); i.src = URL.createObjectURL(f); });
       let found = null;
       for(const max of [1200, 1800, 800, 2600]){

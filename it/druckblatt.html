@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="de-CH">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script src="/lib/la-guard.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Druckblatt – IT-Onboarding BBZ BL</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="assets/style.css">
 <style>
   body{background:#fff}
@@ -40,7 +40,7 @@
   <div id="err" class="note note-red hide"></div>
 </div>
 <script src="assets/common.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="/lib/qrcode-generator.js"></script>
 <script>
 (async function(){
   const t = ITO.store.get("ito_token");

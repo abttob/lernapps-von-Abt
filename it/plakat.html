@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="de-CH">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script src="/lib/la-guard.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Plakat – IT-Onboarding BBZ BL</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" media="print" onload="this.media='all'">
 <style>
   *{box-sizing:border-box}
   body{margin:0;font-family:Roboto,Helvetica,Arial,sans-serif;background:#E9ECF0;color:#1C1E21}
@@ -41,7 +41,7 @@
   </div>
   <div class="foot"><span>Berufsbildungszentrum Baselland</span><span>Hilfe jederzeit: lernappsabt.vercel.app/it</span></div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="/lib/qrcode-generator.js"></script>
 <script>
   const q = qrcode(0, "M"); q.addData("https://lernappsabt.vercel.app/it/start.html"); q.make();
   document.getElementById("qr").innerHTML = q.createSvgTag({ cellSize: 8, margin: 0, scalable: true });
