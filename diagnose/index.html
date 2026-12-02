@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="UTF-8"><script src="/lib/la-guard.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verbindung prüfen · Lernapps</title>
+<style>
+  :root{--g:#2f7a4a;--r:#c0392b;--y:#c98a00;--bg:#f4f6f3;--card:#fff;--tx:#1f2a24;--mut:#6b766f}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx)}
+  .wrap{max-width:640px;margin:0 auto;padding:16px}
+  a.back{color:var(--g);text-decoration:none;font-weight:600}
+  h1{font-size:1.5rem;margin:.6rem 0 .2rem}
+  .sub{color:var(--mut);margin:0 0 1rem}
+  .sum{border-radius:16px;padding:16px 18px;margin:0 0 14px;font-weight:700;font-size:1.1rem;background:#e9ecea}
+  .sum.ok{background:#e3f3e8;color:#1e5a34}.sum.warn{background:#fff4d6;color:#7a5600}.sum.bad{background:#fbe5e2;color:#8a2219}
+  .sum small{display:block;font-weight:400;font-size:.95rem;margin-top:.35rem;color:inherit}
+  .card{background:var(--card);border-radius:16px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden}
+  .row{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-top:1px solid #edf0ee}
+  .row:first-child{border-top:0}
+  .ic{width:26px;flex:0 0 26px;text-align:center;font-size:1.2rem;line-height:1.3}
+  .row b{display:block}
+  .row span{color:var(--mut);font-size:.92rem}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+  button{flex:1 1 180px;padding:14px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;background:#e7ebe8;color:var(--tx)}
+  button.pri{background:var(--g);color:#fff}
+  .foot{color:var(--mut);font-size:.85rem;margin-top:10px}
+  code{background:#eef1ef;padding:1px 5px;border-radius:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Alle Apps</a>
+  <h1>🔌 Verbindung prüfen</h1>
+  <p class="sub">Vor der Lektion kurz öffnen: Läuft hier alles, laufen auch die Apps.</p>
+  <div class="sum" id="sum">Prüfe …</div>
+  <div class="card" id="list"></div>
+  <div class="btns">
+    <button class="pri" id="again">↻ Nochmals prüfen</button>
+    <button id="reset">Anmeldung zurücksetzen</button>
+  </div>
+  <div class="foot" id="foot"></div>
+</div>
+<script>
+(function(){
+  var SUPA='https://bbgqfuyezgxdcjcncrel.supabase.co';
+  var KEY='sb_publishable_z0hjQLCnjFoV00YvPUK9lw_JH6iskSy';
+  var G=window.LAGuard||{};
+  var list=document.getElementById('list'), sum=document.getElementById('sum');
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function row(id,title){var d=document.createElement('div');d.className='row';d.id=id;d.innerHTML='<div class="ic">⏳</div><div><b>'+esc(title)+'</b><span>wird geprüft …</span></div>';list.appendChild(d);return d}
+  function set(d,state,text){d.querySelector('.ic').textContent=state==='ok'?'✅':state==='warn'?'⚠️':state==='info'?'ℹ️':'❌';d.querySelector('span').innerHTML=text}
+  function timed(p){var t=performance.now();return p.then(function(v){return{v:v,ms:Math.round(performance.now()-t)}})}
+  function raw(url,ms,opt){ /* direkte Anfrage ohne Umweg (fetch-Original über LAGuard.probe) */
+    return G.probe?G.probe(url,ms):fetch(url,opt||{}).then(function(r){return r.status<500},function(){return false})}
+
+  function run(){
+    list.innerHTML='';sum.className='sum';sum.textContent='Prüfe …';
+    var rNet=row('net','Internet und App-Server'), rDir=row('dir','Datenbank-Server direkt (supabase.co)'),
+        rPx=row('px','Umweg über lernappsabt.vercel.app'), rDb=row('db','Daten lesen (so wie die Apps)'),
+        rClk=row('clk','Uhrzeit des Geräts'), rAuth=row('auth','Gespeicherte Anmeldung');
+    var res={};
+    var pNet=timed(fetch('/apps.json?x='+Date.now(),{cache:'no-store'}).then(function(r){res.date=r.headers.get('date');return r.ok},function(){return false}))
+      .then(function(x){res.net=x.v;set(rNet,x.v?'ok':'bad',x.v?'erreichbar ('+x.ms+' ms)':'nicht erreichbar. Ist das Gerät online?')});
+    var pDir=timed(raw(SUPA+'/auth/v1/health',5000)).then(function(x){res.dir=x.v;
+      set(rDir,x.v?'ok':'bad',x.v?'erreichbar ('+x.ms+' ms)':'<b style="display:inline">blockiert</b>: Firewall, Virenschutz, Werbeblocker oder WLAN-Filter sperren supabase.co')});
+    var pPx=(location.hostname.slice(-10)==='vercel.app'||/sbproxy=/.test(location.search))
+      ?timed(raw((new URLSearchParams(location.search).get('sbproxy')||location.origin+'/sb')+'/auth/v1/health',8000)).then(function(x){res.px=x.v;set(rPx,x.v?'ok':'bad',x.v?'funktioniert ('+x.ms+' ms)':'nicht erreichbar')})
+      :Promise.resolve(set(rPx,'info','nur auf lernappsabt.vercel.app verfügbar'));
+    var pDb=Promise.all([pDir,pPx]).then(function(){
+      return timed(fetch(SUPA+'/rest/v1/app_config?select=key&limit=1',{headers:{apikey:KEY},cache:'no-store'}).then(function(r){return r.status<500},function(){return false}))
+    }).then(function(x){res.db=x.v;var via=(G.route==='proxy')?' über den Umweg':' direkt';
+      set(rDb,x.v?'ok':'bad',x.v?'klappt'+via+' ('+x.ms+' ms)':'klappt nicht')});
+    var pClk=pNet.then(function(){
+      if(!res.date)return set(rClk,'info','nicht prüfbar');
+      var diff=Math.round((Date.now()-new Date(res.date).getTime())/1000);
+      if(Math.abs(diff)>120){res.clk=false;set(rClk,'bad','geht '+Math.abs(Math.round(diff/60))+' min '+(diff>0?'vor':'nach')+'. Bitte Uhrzeit automatisch stellen lassen, sonst klappt die Anmeldung nicht.')}
+      else{res.clk=true;set(rClk,'ok','stimmt')}});
+    (function(){
+      var tok=null;try{Object.keys(localStorage).forEach(function(k){if(/^sb-.*-auth-token/.test(k))tok=JSON.parse(localStorage.getItem(k)||'null')})}catch(e){}
+      if(!tok){set(rAuth,'info','keine (Anmeldung erscheint in der App)');return}
+      var name=(tok.user&&tok.user.user_metadata&&tok.user.user_metadata.name)||'?';
+      var exp=tok.expires_at?new Date(tok.expires_at*1000):null;
+      var old=exp&&exp<new Date();
+      set(rAuth,'ok','angemeldet als <b style="display:inline">'+esc(name)+'</b>'+(old?' (wird beim Öffnen erneuert)':''));
+    })();
+    Promise.all([pNet,pDir,pPx,pDb,pClk]).then(function(){
+      if(!res.net){sum.className='sum bad';sum.innerHTML='❌ Kein Internet<small>WLAN oder Hotspot prüfen.</small>'}
+      else if(res.dir&&res.db&&res.clk!==false){sum.className='sum ok';sum.innerHTML='✅ Alles bereit<small>Die Apps funktionieren auf diesem Gerät.</small>'}
+      else if(!res.dir&&res.px&&res.db&&res.clk!==false){sum.className='sum warn';sum.innerHTML='🟡 Läuft über den Umweg<small>Der direkte Weg ist blockiert, die Apps wechseln automatisch auf den Umweg. Alles funktioniert.</small>'}
+      else if(res.clk===false){sum.className='sum bad';sum.innerHTML='❌ Uhrzeit falsch<small>In den Einstellungen «Uhrzeit automatisch» einschalten, dann neu prüfen.</small>'}
+      else{sum.className='sum bad';sum.innerHTML='❌ Die Apps erreichen den Server nicht<small>Probiere: Handy-Hotspot, anderer Browser oder ein Handy statt Laptop. Hilft nichts: Screenshot dieser Seite an Herrn Abt.</small>'}
+      document.getElementById('foot').innerHTML='Weg: <code>'+esc(G.route||'direkt')+'</code> · '+esc(navigator.userAgent.replace(/\(.*?\)/,'').replace(/AppleWebKit\S*|KHTML, like Gecko|Safari\S*/g,'').replace(/\s+/g,' ').trim())+' · '+new Date().toLocaleString('de-CH');
+      if(G.ready)G.ready();
+    });
+  }
+  document.getElementById('again').onclick=function(){if(G.forceRoute)G.forceRoute(null);location.reload()};
+  document.getElementById('reset').onclick=function(){
+    if(!confirm('Gespeicherte Anmeldung in diesem Browser löschen? Die Daten bleiben erhalten, du meldest dich in der App einfach neu an.'))return;
+    try{Object.keys(localStorage).forEach(function(k){if(/^sb-.*-auth-token/.test(k))localStorage.removeItem(k)})}catch(e){}
+    if(G.forceRoute)G.forceRoute(null);location.reload()};
+  run();
+})();
+</script>
+</body>
+</html>

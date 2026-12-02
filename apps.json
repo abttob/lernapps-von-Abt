@@ -1,5 +1,11 @@
 [
   {
+    "slug": "diagnose",
+    "title": "🔌 Verbindung prüfen",
+    "description": "Vor der Lektion kurz öffnen: prüft in 10 Sekunden Internet, Datenbank-Server, Umweg, Uhrzeit und Anmeldung. Zeigt grün, gelb oder rot mit einem klaren Tipp.",
+    "added": "2026-12-02"
+  },
+  {
     "slug": "baumjagd-basel",
     "title": "Winter-Baumjagd St. Jakob – Schwarzpark 16.12.2026 (GLZ 2b)",
     "description": "Rundgang in 3er-Gruppen von St. Jakob bis zum Schwarzpark: 11 Bäume aus dem Baumkataster Basel-Stadt im Winterzustand bestimmen, Karte mit GPS, Namenseingabe mit Autokorrektur (unklare Antworten korrigiert die Lehrperson), Schnitt-Check am Apfelbaum, Lieblingspflanze, Hilfe per Teams. Lehrperson: Korrekturen, Hilferufe, Rangliste und Karte (lehrer.html).",
