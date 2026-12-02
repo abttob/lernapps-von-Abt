@@ -4,5 +4,10 @@
 <div id="app"><div class="wrap"><div class="card" id="boot" style="max-width:520px;margin:3rem auto;text-align:center"><div style="font-size:3rem">🌿</div><b>Pflanzen-Arena startet …</b><div class="small" id="bootmsg" style="margin-top:.4rem">Verbindung wird aufgebaut</div></div></div></div>
 <script src="/lib/supabase-2.45.4.min.js"></script><script src="../belagsaufbau/assets/config.js"></script><script src="../belagsaufbau/assets/core.js"></script>
 <script src="runden.js"></script><script src="arena.js"></script>
-<script>setTimeout(function(){var b=document.getElementById('bootmsg');if(b&&!document.querySelector('.auth'))b.innerHTML='Das dauert ungewöhnlich lange. Prüfe das WLAN.<br><button class="btn" style="margin-top:.6rem" onclick="location.reload()">Neu laden</button>'},8000)</script>
+<script>setTimeout(function(){var b=document.getElementById('bootmsg');if(!b||document.querySelector('.auth'))return;
+b.innerHTML='Verbindung zum Server wird geprüft …';
+var done=false,t=setTimeout(function(){if(!done)show(false)},6000);
+function show(ok){done=true;clearTimeout(t);b.innerHTML=ok?'Der Server ist erreichbar, die Anmeldung hängt.<br><button class="btn" style="margin-top:.6rem" onclick="try{Object.keys(localStorage).forEach(function(k){if(/^sb-.*-auth-token/.test(k))localStorage.removeItem(k)})}catch(e){};location.reload()">Neu anmelden</button> <button class="btn sec" style="margin-top:.4rem" onclick="location.reload()">Neu laden</button>'
+:'<b>Dieser Browser erreicht den Server nicht.</b><br>Oft blockiert ein Werbeblocker, eine Firewall oder das Schul-WLAN die Verbindung.<br>Probiere: <b>anderer Browser (Edge, Safari)</b>, <b>Inkognito-Fenster</b> oder <b>Handy-Hotspot</b>.<br><button class="btn" style="margin-top:.6rem" onclick="location.reload()">Neu laden</button>'}
+try{fetch('https://bbgqfuyezgxdcjcncrel.supabase.co/auth/v1/health',{headers:{apikey:(window.LA_CONFIG&&LA_CONFIG.key)||''}}).then(function(r){show(r.status<500)},function(){show(false)})}catch(e){show(false)}},8000)</script>
 </body></html>
