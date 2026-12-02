@@ -190,5 +190,11 @@
     "title": "🎤 Kolloquium-Trainer L53–68",
     "description": "Kolloquium-Simulator mit 40 Fallkarten (Bild, Vorbereitungstimer, Vertiefungsfragen, Selbstbewertung 1–4), Quiz-Mix in 7 Frageformen, Fachbegriffe-Karten und persönlicher Stand.",
     "added": "2026-11-27"
+  },
+  {
+    "slug": "schnitt-trainer",
+    "title": "✂️ Schnitt-Trainer L204/L205",
+    "description": "Obst-, Beeren- und Kletterpflanzenschnitt: Lernkarten mit Lernstand, Quiz, Schnitt-Doktor (Ursache und Massnahme), «Wann schneiden?» und Prüfungsmodus. Passend zum Dossier «Schnitt-Werkstatt», Prüfung 13.01.2027.",
+    "added": "2026-12-02"
   }
 ]

@@ -1,0 +1,285 @@
+<!DOCTYPE html><html lang="de-CH"><head><meta charset="UTF-8"><script src="/lib/la-guard.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>✂️ Schnitt-Trainer L204/L205</title>
+<link rel="stylesheet" href="../belagsaufbau/assets/app.css">
+<style>
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.menu .btn{flex-direction:column;gap:.2rem;min-height:110px;margin:0;font-size:1.05rem}
+.menu .btn span{font-size:2rem}.menu .btn small{color:#eaffea;font-weight:600;font-size:.8rem}
+.menu .btn.sec small{color:var(--muted)}
+.flash{min-height:200px;display:flex;flex-direction:column;justify-content:center;text-align:center;cursor:pointer}
+.flash .front{font-size:1.3rem;font-weight:800;line-height:1.35}
+.flash .back{margin-top:1rem;padding-top:1rem;border-top:3px dashed var(--line);font-size:1.12rem;font-weight:700;color:var(--green-d)}
+.row{display:flex;gap:.6rem}.row .btn{margin:.4rem 0}
+.opt.ok{background:#dff5da;border-color:var(--green)}.opt.no{background:#fde0de;border-color:var(--red)}
+.opt:disabled{cursor:default;opacity:1}
+.fb{border-radius:16px;padding:.8rem 1rem;margin:.6rem 0;font-weight:700}
+.fb.ok{background:#e8f7e4;color:#245e2c}.fb.no{background:#fdeceb;color:#8a2a26}
+.box3{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;text-align:center}
+.box3 div{background:#f4fbef;border:3px solid var(--line);border-radius:16px;padding:.5rem}
+.box3 b{display:block;font-size:1.6rem;color:var(--green-d)}
+.case{background:#fff9dc;border:3px solid #f3dc84;border-radius:16px;padding:.9rem 1rem;font-weight:700;margin:.4rem 0 .8rem}
+.step{font-weight:900;color:var(--green-d);margin-top:.6rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.top .btn.small{margin:0}
+ul.miss{padding-left:1.2rem}ul.miss li{margin:.5rem 0}
+</style></head><body>
+<header class="hero"><a href="../">← Alle Apps</a>
+<h1>✂️ Schnitt-Trainer</h1><p>Obst, Beeren und Kletterpflanzen schneiden · L204, L205 · Prüfung am 13.01.2027</p>
+<div class="chips"><span class="chip">GLZ 25-28 B</span><span class="chip">2. Lehrjahr</span><span class="chip">ohne Login</span></div></header>
+<div class="wrap" id="app"><div class="card">Lädt …</div></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ================= Inhalte (passend zum Dossier «Schnitt-Werkstatt L204, L205») ================= */
+const CARDS=[
+['Die vier Wachstumsgesetze?','1 Höher = stärker (Spitzenförderung) · 2 Steil = stark, flach = fruchtbar · 3 Dicker Ast = stärker · 4 Viele Seitentriebe = stärker'],
+['Wirkung von Winterschnitt und Sommerschnitt?','Winterschnitt fördert das Wachstum. Sommerschnitt beruhigt es (mit den Blättern gehen Reservestoffe weg).'],
+['Die 4 Schnittarten im Leben eines Obstbaums?','Pflanzschnitt → Erziehungsschnitt (Jugend) → Erhaltungsschnitt (Ertrag) → Verjüngungsschnitt (Alter)'],
+['Ziel des Erziehungsschnitts?','Im Jugendstadium ein stabiles, lichtes Kronengerüst aufbauen.'],
+['Ziel des Erhaltungsschnitts?','Wuchs und Ertrag lange im Gleichgewicht halten: auslichten, Licht in die Krone, Fruchtholz laufend erneuern.'],
+['Woran erkennst du das Altersstadium?','Kaum Zuwachs, hängende, vergreiste Äste, viele kleine Früchte.'],
+['Starker Rückschnitt bewirkt …?','wenige, aber sehr starke, steile Neutriebe und wenig Fruchtholz. Stark geschnitten = stark getrieben.'],
+['Schwacher Rückschnitt bewirkt …?','viele kurze Triebe und mehr Fruchtholz.'],
+['Was heisst «Ableiten»?','Einen Ast auf einen tiefer stehenden, nach aussen wachsenden Seitenast zurückschneiden. Der Baum bleibt ruhig.'],
+['Was ist die «Saftwaage»?','Beim Pflanzschnitt die Spitzen der Leitäste auf gleiche Höhe schneiden, damit sie gleich stark wachsen. Mitteltrieb etwas höher.'],
+['Schnitt auf Auge: wo genau?','Ca. 5 mm über einer nach aussen gerichteten Knospe, leicht schräg von der Knospe weg.'],
+['Schnitt auf Astring: warum?','Direkt ausserhalb des Astrings überwallt die Wunde am besten. Kein Stummel, Astring nicht verletzen.'],
+['Dicken Ast absägen: wie?','1. Entlastungsschnitt von unten · 2. von oben weiter aussen absägen · 3. Stummel auf Astring abschneiden.'],
+['Wann schneidest du nicht?','Bei starkem Frost (unter ca. −5 °C): Das Holz splittert. Steinobst nicht im Winter.'],
+['Oeschbergkrone: Zahlen?','3 bis 4 Leitäste · ca. 45° zum Mitteltrieb · Fruchtäste 60–70°, mind. 80 cm vom Stamm'],
+['Pflanzschnitt Oeschbergkrone: Reihenfolge?','Mitteltrieb bestimmen → Leitäste bestimmen → formieren (45°) → Konkurrenztriebe weg → anschneiden und blenden'],
+['Was ist «Blenden»?','Die 2 Knospen unter der Schnittstelle ausbrechen, damit keine Konkurrenztriebe entstehen.'],
+['Kernobst: Beispiele und Fruchtholz?','Apfel, Birne, Quitte · Fruchtspiess, Ringelspiess, Fruchtkuchen, Quirlholz'],
+['Steinobst: Beispiele und Fruchtholz?','Kirsche, Zwetschge, Pfirsich, Aprikose · blüht am einjährigen Trieb und an Bukettzweigen'],
+['«Kern verzeiht, Stein verkahlt» heisst …?','Kernobst treibt aus schlafenden Augen wieder aus. Steinobst kaum, es verkahlt schnell.'],
+['Wann schneidest du Steinobst? Warum?','Im Sommer nach der Ernte. Die Wunden heilen schnell, weniger Gummifluss und Pilze (Monilia).'],
+['Aprikose schneiden?','Im Sommer, nicht im Winter (Verkahlung, Pilze). Holz älter als 3 Jahre entfernen.'],
+['Pfirsich schneiden?','Jedes Jahr kräftig, er blüht am einjährigen Trieb. Abgetragenes Holz auf junge Triebe ableiten.'],
+['Sauerkirsche «Schattenmorelle» verkahlt. Was tun?','Nach der Ernte die abgetragenen Ruten auf junge Triebe ableiten oder kurz schneiden.'],
+['Was ist ein Fruchtkuchen?','Eine Verdickung am Fruchtholz (v. a. Birne), wo Früchte gehangen haben. Beim Schnitt schonen.'],
+['Was ist ein Bukettzweig?','Kurzer Trieb (Steinobst) mit vielen Blütenknospen rund um eine Blattknospe.'],
+['Blütenknospe oder Blattknospe?','Blütenknospen: dick und rund. Blattknospen: schlank, spitz, liegen dem Trieb an.'],
+['Spindelbusch: Aufbau?','Stamm, Mitteltrieb, Fruchtäste, Fruchtholz. Keine Leitäste. Fruchtäste waagrecht binden.'],
+['Johannisbeere schneiden?','9 bis 12 Triebe lassen. Jeden Winter die 3 bis 4 ältesten bodeneben weg, 3 bis 4 junge Bodentriebe stehen lassen.'],
+['Wo tragen rote und schwarze Johannisbeeren?','Schwarze am einjährigen Langtrieb. Rote (und Stachelbeeren) an einjährigen Seitentrieben am 2- bis 3-jährigen Holz.'],
+['Sommerhimbeere schneiden?','Nach der Ernte die abgetragenen Ruten bodeneben weg. 8 bis 12 junge Ruten pro Laufmeter lassen.'],
+['Herbsthimbeere schneiden?','Im Winter alle Ruten bodeneben weg. Bis Mitte Mai auf 25 bis 30 Triebe pro m² auslichten.'],
+['Brombeere schneiden?','Abgetragene Ruten nach der Ernte weg. Fächer mit 4 bis 6 Ruten, Seitentriebe auf 2 bis 3 Knospen.'],
+['Rebe: Zapfenschnitt?','Im Winter die einjährigen Triebe auf 2 Augen zurückschneiden. Im Sommer Geiztriebe ausbrechen.'],
+['Die 4 Kletterarten?','Selbstklimmer · Spreizklimmer · Schlinger (Winder) · Ranker'],
+['Selbstklimmer: Beispiele und Kletterhilfe?','Efeu, Wilder Wein, Kletterhortensie. Keine Kletterhilfe (Haftwurzeln, Haftscheiben). Nur an rissfreiem Putz.'],
+['Blauregen schneiden?','Zweimal: Ende Juli auf 4 bis 6 Blätter, im Spätwinter auf Zapfen mit 2 bis 3 Augen.'],
+['Clematis: die 3 Schnittgruppen?','1 Frühlingsblüher: kaum, nach der Blüte · 2 grossblumige Hybriden: leicht im Spätwinter · 3 Sommerblüher: stark im Spätwinter'],
+['Clematis viticella schneiden?','Gruppe 3: im Spätwinter stark auf ca. 20 bis 30 cm.'],
+['Clematis montana schneiden?','Gruppe 1: kaum, wenn nötig direkt nach der Blüte. Sie blüht am vorjährigen Holz.'],
+['Efeu an der Hauswand: was beachten?','1 bis 2 Mal pro Jahr Fenster, Dachrand und Rinnen freischneiden, im zeitigen Frühling (vor der Vogelbrut).'],
+['Misteln im Obstbaum: was tun?','Beim Winterschnitt mit einem Stück Ast herausschneiden (ca. 30 cm, bei grossen 50 cm ins gesunde Holz).'],
+];
+const QUIZ=[
+['Welche Wirkung hat der Winterschnitt?',['Er fördert das Wachstum','Er beruhigt das Wachstum','Er hat keine Wirkung','Er fördert nur die Blüten'],'Die Reservestoffe verteilen sich im Frühling auf weniger Knospen.'],
+['Ein Trieb wird im Winter um 2/3 gekürzt. Was passiert?',['Wenige, sehr starke, steile Neutriebe','Viele kurze Fruchttriebe','Der Trieb treibt nicht mehr aus','Gleich viele Triebe wie ohne Schnitt'],'Stark geschnitten = stark getrieben.'],
+['Welcher Trieb bildet am meisten Blüten?',['Ein flach stehender Trieb','Ein senkrechter Trieb','Ein Wasserschoss','Ein Konkurrenztrieb'],'Flach = fruchtbar, steil = stark.'],
+['Wie viele Leitäste hat die Oeschbergkrone?',['3 bis 4','1 bis 2','6 bis 8','Keine'],'3 bis 4 Leitäste, gut verteilt, nicht auf gleicher Höhe.'],
+['In welchem Winkel stehen die Leitäste zum Mitteltrieb?',['ca. 45°','ca. 10°','ca. 90°','ca. 120°'],'Steiler wachsen sie zu stark, flacher werden sie zu schwach.'],
+['Warum dürfen die Leitäste nicht alle auf gleicher Höhe abzweigen?',['Bruchgefahr (Quirl)','Sonst blühen sie nicht','Das ist erlaubt','Weil der Stamm sonst zu dick wird'],'Leitäste ca. 30 bis 40 cm versetzt aufbauen.'],
+['Was macht man beim «Blenden»?',['Die 2 Knospen unter dem Schnitt ausbrechen','Den Baum mit Kalk anstreichen','Den Mitteltrieb entfernen','Die Früchte ausdünnen'],'So wachsen keine Konkurrenztriebe neben der Fortsetzung.'],
+['Welche Schnittart gehört zum Jugendstadium?',['Erziehungsschnitt','Verjüngungsschnitt','Erhaltungsschnitt','Pflanzschnitt'],'Im Jugendstadium wird das Kronengerüst aufgebaut.'],
+['Welche Schnittart gehört zum Altersstadium?',['Verjüngungsschnitt','Erziehungsschnitt','Pflanzschnitt','Formschnitt'],'Neue Triebe anregen, verteilt über 2 bis 3 Jahre.'],
+['Ein Baum ist zu gross geworden. Was ist richtig?',['Äste ableiten und weniger stark schneiden','Alle Äste stark einkürzen','Jedes Jahr mit der Heckenschere schneiden','Nichts, er wird von selbst kleiner'],'Starkes Einkürzen gibt nur noch mehr Wasserschosse.'],
+['Wann schneidet man Aprikosen?',['Im Sommer nach der Ernte','Im Januar bei Frost','Nie','Im Oktober'],'Im Winter: Verkahlung, Gummifluss und Pilze.'],
+['Welche Obstart verkahlt schnell, wenn man nicht schneidet?',['Kirsche (Steinobst)','Apfel','Birne','Quitte'],'Kern verzeiht, Stein verkahlt.'],
+['Woran trägt der Pfirsich?',['Am einjährigen Trieb','Nur an Fruchtkuchen','Am zehnjährigen Holz','An den Wurzeln'],'Darum jedes Jahr kräftig schneiden.'],
+['Welches Fruchtholz gibt es NUR beim Kernobst?',['Fruchtkuchen','Bukettzweig','Langtrieb','Wasserschoss'],'Fruchtkuchen vor allem bei der Birne.'],
+['Wo setzt du den Schnitt auf Auge an?',['Ca. 5 mm über der Knospe, leicht schräg','Direkt durch die Knospe','3 cm über der Knospe','Unter der Knospe'],'Zu weit oben stirbt der Zapfen ab, zu nah trocknet die Knospe aus.'],
+['Wo schneidest du einen Ast am Stamm ab?',['Direkt ausserhalb des Astrings','Mit 10 cm Stummel','Bündig in den Stamm hinein','Irgendwo'],'Dort überwallt die Wunde am besten.'],
+['Ein dicker Ast soll weg. Womit beginnst du?',['Entlastungsschnitt von unten','Sofort von oben ganz durchsägen','Mit der Heckenschere','Rinde rundum abschälen'],'Sonst reisst beim Abbrechen die Rinde am Stamm ein.'],
+['Bei welchem Wetter schneidest du nicht?',['Bei starkem Frost unter ca. −5 °C','Bei bedecktem Himmel','Bei 5 °C','Am Morgen'],'Gefrorenes Holz splittert.'],
+['Wie viele Triebe lässt du bei der Johannisbeere stehen?',['9 bis 12','2 bis 3','20 bis 30','Alle'],'Jedes Jahr die 3 bis 4 ältesten bodeneben weg.'],
+['Sommerhimbeeren tragen an …',['den letztjährigen Ruten','den diesjährigen Ruten','den Wurzeln','dreijährigen Ruten'],'Nach der Ernte nur die abgetragenen Ruten weg.'],
+['Herbsthimbeeren schneidest du …',['im Winter alle Ruten bodeneben','nur die Spitzen','gar nicht','im Mai alle Ruten weg'],'Sie tragen an den diesjährigen Ruten.'],
+['Wie viele junge Ruten Sommerhimbeeren pro Laufmeter?',['8 bis 12','2 bis 3','30 bis 40','50'],'Im Frühling an den Drähten befestigen.'],
+['Efeu gehört zu den …',['Selbstklimmern','Schlingern','Rankern','Spreizklimmern'],'Haftwurzeln, keine Kletterhilfe nötig.'],
+['Die Kletterrose gehört zu den …',['Spreizklimmern','Selbstklimmern','Rankern','Schlingern'],'Sie stützt sich mit Stacheln ab und braucht ein Gerüst.'],
+['Der Blauregen gehört zu den …',['Schlingern','Rankern','Selbstklimmern','Spreizklimmern'],'Er braucht eine sehr stabile Kletterhilfe.'],
+['Clematis gehört zu den …',['Rankern','Schlingern','Selbstklimmern','Spreizklimmern'],'Sie hält sich mit den Blattstielen fest, braucht ein Gitter.'],
+['Warum kann der Blauregen dem Haus schaden?',['Er würgt Rohre und Geländer zusammen','Er frisst Mörtel','Er ist giftig für Ziegel','Er zieht Blitze an'],'Triebe werden dick und zerdrücken Dachwasserrohre.'],
+['Clematis montana schneidest du …',['kaum, wenn nötig nach der Blüte','im Februar stark zurück','jeden Monat','im Herbst bodeneben'],'Sie blüht am vorjährigen Holz.'],
+['Clematis viticella (Gruppe 3) schneidest du …',['im Spätwinter stark auf 20–30 cm','nur nach der Blüte','nie','im Juli auf 2 m'],'Sie blüht am diesjährigen Trieb.'],
+['Welcher Abstand ist zwischen Kletterhilfe und Mauer sinnvoll?',['15 bis 20 cm','0 cm','1 m','2 cm'],'Platz zum Wachsen und gute Luftzirkulation.'],
+['Wann schneidest du Efeu an der Hauswand frei?',['Im zeitigen Frühling','Mitten in der Brutzeit','Nie','Nur alle 10 Jahre'],'Vor der Vogelbrut.'],
+['Was ist ein Wasserschoss?',['Ein steiler, starker Trieb aus einem alten Ast','Eine Blütenknospe','Ein Wurzeltrieb der Rebe','Ein Fruchtkuchen'],'Wasserschosse zeigen oft einen zu starken Schnitt an.'],
+['Was ist bei einem Spindelbusch richtig?',['Keine Leitäste, Fruchtäste waagrecht','3 Leitäste wie bei Oeschberg','Stammhöhe 1.80 m','Braucht 10 × 10 m Platz'],'Spindelbusch: früher Ertrag, wenig Platz.'],
+['Misteln entfernst du am besten …',['mit einem Stück Ast herausschneiden','abreissen','mit Wasser abspritzen','gar nicht'],'Aus dem Senker im Ast treibt sie sonst wieder aus.'],
+];
+const DOC=[
+['Nach einem «Rasenmäher-Schnitt» wachsen an jedem Ast viele senkrechte, 1 m lange Triebe. Äpfel gibt es kaum.',
+ ['Viel zu starker Rückschnitt','Zu wenig gedüngt','Der Baum ist zu alt','Schnitt im Sommer'],
+ ['Baum beruhigen: nur jeden 3. Trieb weg, nächstes Jahr jeden 2.; flach binden','Nochmals alles stark einkürzen','Alle Triebe bodeneben weg','Baum fällen']],
+['Aus 5 cm langen Stummeln an alten Schnittstellen wachsen je 2 bis 3 neue Triebe.',
+ ['Zapfen zu lang stehen gelassen','Zu tief in den Stamm geschnitten','Zu viel Wasser','Mistelbefall'],
+ ['Auf Astring schneiden, keine Zapfen','Stummel noch länger lassen','Stummel mit Farbe streichen','Nichts tun']],
+['Beim Absägen eines dicken Astes ist am Stamm ein langes Stück Rinde abgerissen.',
+ ['Nur von oben gesägt, der Ast brach ab','Säge zu scharf','Im Sommer gesägt','Ast war zu dünn'],
+ ['Erst von unten entlasten, dann von oben, dann Stummel auf Astring','Schneller sägen','Mit der Baumschere schneiden','Den Ast abreissen']],
+['Alle 4 Leitäste wachsen auf gleicher Höhe aus dem Stamm. Innen reifen die Früchte schlecht.',
+ ['Fehler beim Pflanzschnitt: Quirl nicht korrigiert','Zu wenig Sonne im Garten','Falsche Sorte','Zu viel gedüngt'],
+ ['Den ungünstigsten Leitast entfernen, Krone auslichten','Mitteltrieb entfernen','Alle Leitäste halbieren','Nichts tun']],
+['Eine junge Zwetschge hat steile Leitäste und macht jedes Jahr 2 m lange Triebe.',
+ ['Leitäste nie flacher gestellt (steil = stark)','Zu wenig geschnitten im Sommer','Zu flache Äste','Krankheit'],
+ ['Auf nach aussen wachsende Seitenäste ableiten, auf 45° spreizen','Alle Triebe jedes Jahr halbieren','Baum umpflanzen','Steile Äste stehen lassen']],
+['Die Sauerkirsche hat lange, kahle, hängende Ruten. Kirschen nur noch an den Spitzen.',
+ ['Abgetragenes Holz wurde nie zurückgeschnitten','Zu starker Winterschnitt','Frostschaden','Zu viel Wasser'],
+ ['Nach der Ernte auf junge Triebe ableiten oder kurz schneiden','Im Januar alles bodeneben weg','Ruten hochbinden','Nichts tun']],
+['Der Blauregen wächst wild, blüht aber seit zwei Jahren nicht. Er wurde im Winter wie eine Kugel geschnitten.',
+ ['Der Zapfenschnitt fehlt','Zu wenig Wasser','Er ist ein Selbstklimmer','Er braucht Dünger']],
+['Die Herbsthimbeeren tragen kaum. Im Frühling wurden nur die Spitzen gekürzt.',
+ ['Alte Ruten nicht bodeneben geschnitten','Zu viel geschnitten','Falscher Standort','Zu früh geerntet'],
+ ['Im Winter alle Ruten bodeneben weg, im Mai auf 25 bis 30 Triebe/m² auslichten','Nur die Spitzen noch stärker kürzen','Gar nicht mehr schneiden','Im Sommer alle Ruten weg']],
+['Die Clematis montana wurde im Februar stark zurückgeschnitten. Jetzt blüht sie nicht.',
+ ['Sie blüht am vorjährigen Holz, die Knospen sind weg','Zu wenig gedüngt','Falsche Kletterhilfe','Zu viel Sonne'],
+ ['Künftig kaum schneiden, wenn nötig direkt nach der Blüte','Jeden Februar stark schneiden','Bodeneben abschneiden','Im Juli stark schneiden']],
+];
+DOC[6].push(['Ende Juli auf 4–6 Blätter, im Spätwinter auf Zapfen mit 2–3 Augen','Noch stärker zur Kugel schneiden','Gar nicht mehr schneiden','Bodeneben abschneiden']);
+const WHEN_OPTS=['❄️ Winter (Jan–März)','☀️ Sommer, nach der Ernte','🌸 Direkt nach der Blüte','✂️ Spätwinter, stark zurück'];
+const WHEN=[['Apfel (Erhaltungsschnitt)',0],['Birne (Verjüngungsschnitt)',0],['Aprikose',1],['Süsskirsche',1],['Sauerkirsche',1],['Zwetschge',1],['Pfirsich (Erhaltungsschnitt)',1],['Johannisbeere',0],['Stachelbeere',0],['Sommerhimbeere (abgetragene Ruten)',1],['Herbsthimbeere',0],['Clematis montana',2],['Clematis alpina',2],['Clematis viticella',3],['Clematis tangutica',3],['Winterjasmin',2],['Rebe (Zapfenschnitt)',0]];
+
+/* ================= Speicher ================= */
+const KEY='schnitt-trainer-v1';
+let ST={box:{},best:null,runs:0};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object')ST=Object.assign(ST,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
+const boxOf=i=>ST.box[i]||1;
+
+/* ================= Ansichten ================= */
+const app=$('#app');
+function home(){
+  const n=CARDS.length,c=[0,0,0];CARDS.forEach((_,i)=>c[boxOf(i)-1]++);
+  app.innerHTML=`<div class="card"><div class="top"><b>Mein Stand bei den Lernkarten</b><small>${n} Karten</small></div>
+   <div class="bar"><i style="width:${Math.round(c[2]/n*100)}%"></i></div>
+   <div class="box3"><div><b>${c[0]}</b><small>🔴 neu / unsicher</small></div><div><b>${c[1]}</b><small>🟡 halb</small></div><div><b>${c[2]}</b><small>🟢 sitzt</small></div></div>
+   ${ST.best!=null?`<p class="small">Bester Prüfungsmodus: <b>${ST.best} %</b></p>`:''}</div>
+  <div class="menu">
+   <button class="btn" data-go="cards"><span>🃏</span>Lernkarten<small>fragt vor allem, was noch nicht sitzt</small></button>
+   <button class="btn" data-go="quiz"><span>❓</span>Quiz<small>10 Fragen mit Erklärung</small></button>
+   <button class="btn" data-go="doc"><span>🩺</span>Schnitt-Doktor<small>Ursache und Massnahme finden</small></button>
+   <button class="btn" data-go="when"><span>📅</span>Wann schneiden?<small>${WHEN.length} Pflanzen zuordnen</small></button>
+   <button class="btn warn" data-go="exam" style="grid-column:1/-1"><span>🎓</span>Prüfungsmodus<small>20 Fragen, Auswertung erst am Schluss</small></button>
+  </div>
+  <div class="card info" style="margin-top:1rem"><b>💡 So lernst du nachhaltig:</b> lieber 3 × 15 Minuten in den Ferien als einmal 2 Stunden am Abend vor der Prüfung. Zuerst selber überlegen, erst dann aufdecken.</div>
+  <p style="text-align:center"><button class="btn small sec" id="reset">Lernstand zurücksetzen</button></p>`;
+  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>({cards,quiz:()=>quiz(false),doc,when,exam:()=>quiz(true)})[b.dataset.go]());
+  $('#reset').onclick=()=>{if(confirmBox())return};
+  window.scrollTo(0,0);
+}
+function confirmBox(){ // ohne Browser-Dialog: zweimal tippen
+  const b=$('#reset');if(b.dataset.armed){ST={box:{},best:null,runs:0};save();home();return true}
+  b.dataset.armed=1;b.textContent='Nochmals tippen zum Bestätigen';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Lernstand zurücksetzen'}},3000);return false}
+const back=`<button class="btn small sec" data-home>← Menü</button>`;
+const wireHome=()=>app.querySelectorAll('[data-home]').forEach(b=>b.onclick=home);
+
+/* Lernkarten (Leitner) */
+function pickCard(last){
+  const w=CARDS.map((_,i)=>i===last?0:[6,3,1][boxOf(i)-1]);const sum=w.reduce((a,b)=>a+b,0);let r=Math.random()*sum;
+  for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}return 0}
+function cards(last=-1,done=0){
+  const i=pickCard(last),[f,b]=CARDS[i],bx=boxOf(i);
+  app.innerHTML=`<div class="card"><div class="top">${back}<small>Karte ${done+1} · Box ${['🔴','🟡','🟢'][bx-1]}</small></div>
+   <div class="flash" id="fl"><div class="front">${esc(f)}</div><div class="back" id="bk" hidden>${esc(b)}</div><small id="hint" style="margin-top:1rem">Zuerst selber überlegen, dann tippen zum Aufdecken</small></div>
+   <div class="row" id="rate" hidden><button class="btn warn" id="no">🔁 Noch nicht</button><button class="btn" id="yes">✅ Gewusst</button></div></div>`;
+  wireHome();
+  $('#fl').onclick=()=>{$('#bk').hidden=false;$('#hint').hidden=true;$('#rate').hidden=false};
+  $('#yes').onclick=()=>{ST.box[i]=Math.min(3,bx+1);save();cards(i,done+1)};
+  $('#no').onclick=()=>{ST.box[i]=1;save();cards(i,done+1)};
+}
+
+/* Quiz & Prüfungsmodus */
+function buildQuestions(n,exam){
+  let qs=QUIZ.map(([q,o,ex])=>({q,o,ex}));
+  if(exam){
+    WHEN.forEach(([p,k])=>qs.push({q:`Wann schneidest du: ${p}?`,o:[WHEN_OPTS[k],...WHEN_OPTS.filter((_,j)=>j!==k)],ex:''}));
+    DOC.forEach(d=>qs.push({q:'Schnitt-Doktor: '+d[0]+' Was ist die Ursache?',o:d[1],ex:''}));
+  }
+  return shuffle(qs).slice(0,n).map(x=>{const right=x.o[0];const o=shuffle(x.o);return{...x,o,a:o.indexOf(right)}});
+}
+function quiz(exam){
+  const qs=buildQuestions(exam?20:10,exam);let k=0,pts=0;const miss=[];
+  function show(){
+    if(k>=qs.length)return result();
+    const x=qs[k];
+    app.innerHTML=`<div class="card"><div class="top">${back}<small>${exam?'🎓 Prüfung':'❓ Quiz'} · Frage ${k+1}/${qs.length}</small></div>
+     <div class="bar"><i style="width:${k/qs.length*100}%"></i></div>
+     <div class="q">${esc(x.q)}</div><div id="opts">${x.o.map((t,j)=>`<button class="opt" data-j="${j}"><span class="k">${'ABCD'[j]}</span>${esc(t)}</button>`).join('')}</div><div id="fb"></div></div>`;
+    wireHome();
+    app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      const j=+b.dataset.j,ok=j===x.a;if(ok)pts++;else miss.push(x);
+      if(exam){k++;return show()}
+      app.querySelectorAll('.opt').forEach(o=>{o.disabled=true;if(+o.dataset.j===x.a)o.classList.add('ok')});
+      if(!ok)b.classList.add('no');
+      $('#fb').innerHTML=`<div class="fb ${ok?'ok':'no'}">${ok?'✅ Richtig!':'❌ Richtig wäre: '+esc(x.o[x.a])}${x.ex?'<br><small>'+esc(x.ex)+'</small>':''}</div><button class="btn" id="nx">Weiter</button>`;
+      $('#nx').onclick=()=>{k++;show()};
+    });
+    window.scrollTo(0,0);
+  }
+  function result(){
+    const pc=Math.round(pts/qs.length*100);
+    if(exam){ST.runs++;if(ST.best==null||pc>ST.best)ST.best=pc;save()}
+    const note=Math.round((pts/qs.length*5+1)*2)/2;
+    app.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:3rem">${pc>=80?'🏆':pc>=60?'👍':'💪'}</div>
+     <div class="q">${pts} von ${qs.length} richtig (${pc} %)</div>${exam?`<p class="small">Grobe Schätzung: Note ${note.toFixed(1)}</p>`:''}
+     <p>${pc>=80?'Stark! Das sitzt.':pc>=60?'Gut unterwegs. Übe die Fehler unten nochmals.':'Weiter üben: Lernkarten und Dossier helfen.'}</p></div>
+     ${miss.length?`<div class="card"><b>Das übst du nochmals:</b><ul class="miss">${miss.map(x=>`<li>${esc(x.q)}<br><b style="color:var(--green-d)">→ ${esc(x.o[x.a])}</b></li>`).join('')}</ul></div>`:''}
+     <button class="btn" id="again">Nochmals</button><button class="btn sec" data-home>← Menü</button>`;
+    wireHome();$('#again').onclick=()=>quiz(exam);window.scrollTo(0,0);
+  }
+  show();
+}
+
+/* Schnitt-Doktor */
+function doc(){
+  const order=shuffle(DOC.map((_,i)=>i));let k=0,pts=0;
+  function show(){
+    if(k>=order.length){
+      app.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:3rem">🩺</div><div class="q">${pts} von ${order.length*2} Punkten</div><p>Fehler im Garten erkennen ist Profi-Wissen. Genau so fragt die Prüfung: Ursache und Massnahme.</p></div><button class="btn" id="again">Nochmals</button><button class="btn sec" data-home>← Menü</button>`;
+      wireHome();$('#again').onclick=doc;return}
+    const d=DOC[order[k]];step(d,1);
+  }
+  function step(d,s){
+    const opts=shuffle(d[s]),right=d[s][0];
+    app.innerHTML=`<div class="card"><div class="top">${back}<small>Fall ${k+1}/${order.length}</small></div>
+     <div class="case">☎️ «${esc(d[0])}»</div><div class="step">${s===1?'1️⃣ Was ist die Ursache?':'2️⃣ Was empfiehlst du?'}</div>
+     <div>${opts.map(t=>`<button class="opt" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div><div id="fb"></div></div>`;
+    wireHome();
+    app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      const ok=b.dataset.t===right;if(ok)pts++;
+      app.querySelectorAll('.opt').forEach(o=>{o.disabled=true;if(o.dataset.t===right)o.classList.add('ok')});if(!ok)b.classList.add('no');
+      $('#fb').innerHTML=`<div class="fb ${ok?'ok':'no'}">${ok?'✅ Richtig!':'❌ Richtig wäre: '+esc(right)}</div><button class="btn" id="nx">Weiter</button>`;
+      $('#nx').onclick=()=>{if(s===1)step(d,2);else{k++;show()}};
+    });
+    window.scrollTo(0,0);
+  }
+  show();
+}
+
+/* Wann schneiden? */
+function when(){
+  const list=shuffle(WHEN);let k=0,pts=0;
+  function show(){
+    if(k>=list.length){app.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:3rem">📅</div><div class="q">${pts} von ${list.length} richtig</div><p>Merke: Kernobst im Winter, Steinobst im Sommer, Frühlingsblüher nach der Blüte.</p></div><button class="btn" id="again">Nochmals</button><button class="btn sec" data-home>← Menü</button>`;wireHome();$('#again').onclick=when;return}
+    const [p,a]=list[k];
+    app.innerHTML=`<div class="card"><div class="top">${back}<small>${k+1}/${list.length} · ${pts} richtig</small></div>
+     <div class="q">Wann schneidest du:<br>${esc(p)}?</div>${WHEN_OPTS.map((t,j)=>`<button class="opt" data-j="${j}">${t}</button>`).join('')}<div id="fb"></div></div>`;
+    wireHome();
+    app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      const ok=+b.dataset.j===a;if(ok)pts++;
+      app.querySelectorAll('.opt').forEach(o=>{o.disabled=true;if(+o.dataset.j===a)o.classList.add('ok')});if(!ok)b.classList.add('no');
+      $('#fb').innerHTML=`<div class="fb ${ok?'ok':'no'}">${ok?'✅ Richtig!':'❌ Richtig: '+WHEN_OPTS[a]}</div><button class="btn" id="nx">Weiter</button>`;
+      $('#nx').onclick=()=>{k++;show()};
+    });
+  }
+  show();
+}
+home();
+</script></body></html>
