@@ -17,10 +17,14 @@ const ago=t=>{if(!t)return'–';const m=Math.round((Date.now()-t)/60000);return 
 const ts=r=>(r.data&&r.data.t)||Date.parse(r.created_at)||0;
 function latestBy(list,keyf){const o={};list.forEach(r=>{const k=keyf(r);if(!o[k]||ts(r)>ts(o[k]))o[k]=r});return o}
 async function draw(){if(BUSY)return;BUSY=true;try{
- const [prog,ans,txt,hlp]=await Promise.all([LA.allProgress(),LA.list('bj-ans'),LA.list('bj-text'),LA.list('bj-help')]);
+ const [prog,ans,txt,hlp,qq,mem]=await Promise.all([LA.allProgress(),LA.list('bj-ans'),LA.list('bj-text'),LA.list('bj-help'),LA.list('bj-q'),LA.list('bj-member')]);
  const A=latestBy(ans,r=>r.data.grp+'|'+r.data.key),T=latestBy(txt,r=>r.data.grp+'|'+r.data.key);
- const groups={};prog.filter(r=>r.slug===SLUG&&r.data&&r.data.grp).forEach(r=>{const g=r.data.grp;if(!groups[g]||(r.data.t||0)>(groups[g].t||0))groups[g]=r.data});
- Object.values(A).concat(Object.values(T)).forEach(r=>{if(!groups[r.data.grp])groups[r.data.grp]={grp:r.data.grp,names:r.data.names,done:{}}});
+ const groups={},G0=g=>groups[g]=groups[g]||{grp:g,names:[],done:{},pos:null};
+ mem.forEach(r=>{const x=G0(r.data.grp);if(!x.names.includes(r.data.name))x.names.push(r.data.name)});
+ qq.slice().sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at))).forEach(r=>{const x=G0(r.data.grp),d=x.done[r.data.post]=x.done[r.data.post]||{};if(d[r.data.f]==null)d[r.data.f]=r.data.v});
+ prog.filter(r=>r.slug===SLUG&&r.data&&r.data.grp).forEach(r=>{const x=G0(r.data.grp),p=r.data.pos;if(p&&(!x.pos||p.t>x.pos.t))x.pos=p});
+ Object.values(A).concat(Object.values(T)).forEach(r=>G0(r.data.grp));
+ Object.values(groups).forEach(x=>x.names=x.names.join(', '));
  const score=g=>{let s=0;const d=groups[g].done||{};BJ.posts.forEach(p=>{const a=A[g+'|p'+p.n],x=d[p.n]||{};if(a&&(a.data.status==='auto'||a.data.status==='ok'))s+=2;s+=(x.bot||0)+(x.mq?1:0)+(x.vq?1:0)});['schnitt','lieblings'].forEach(k=>{const t=T[g+'|'+k];if(t&&t.data.score!=null)s+=t.data.score});return s};
  const G=Object.keys(groups).sort((a,b)=>score(b)-score(a));
  const openHelp=hlp.filter(r=>r.data.state==='offen').sort((a,b)=>ts(b)-ts(a));
