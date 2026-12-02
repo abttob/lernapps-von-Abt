@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="de-CH"><head><meta charset="UTF-8"><script src="/lib/la-guard.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Schnitt-Trainer · Übersicht Lehrperson</title>
+<link rel="stylesheet" href="../belagsaufbau/assets/app.css">
+<style>.wrap{max-width:1150px}
+table.pr{border-collapse:collapse;width:100%;font-size:.92rem;background:#fff}
+table.pr th,table.pr td{border:1px solid var(--line);padding:.45rem .5rem;text-align:center}
+table.pr th{background:#e8f6e2;position:sticky;top:0}table.pr td:first-child{text-align:left;font-weight:800}
+.sc{font-weight:800;border-radius:8px;padding:.1rem .4rem;display:inline-block;min-width:48px}
+.g0{background:#f1f1f1;color:#999}.g1{background:#fde0de}.g2{background:#fff0b8}.g3{background:#d6f5d3}
+.scroll{overflow:auto;max-height:65vh;border:3px solid var(--line);border-radius:14px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem}
+.kp div{background:#f4fbef;border:3px solid var(--line);border-radius:16px;padding:.6rem;text-align:center}.kp b{display:block;font-size:1.7rem;color:var(--green-d)}
+ol.top{padding-left:1.3rem}ol.top li{margin:.35rem 0}
+.tools{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}.tools .btn{width:auto;min-height:46px;font-size:.95rem;margin:0}
+tr.det td{text-align:left;background:#fbfdf9;font-size:.88rem}</style></head><body>
+<header class="hero"><a href="./">← Schnitt-Trainer</a><div class="who" id="who"></div>
+<h1>👩‍🏫 Schnitt-Trainer: Übersicht</h1><p>L204, L205 · Klasse GLZ 25-28 B (Klassencode GLZ25b) · Prüfung 13.01.2027</p></header>
+<div class="wrap" id="root"><div class="card">Lädt …</div></div>
+<script src="/lib/supabase-2.45.4.min.js"></script>
+<script src="../belagsaufbau/assets/config.js"></script><script src="../belagsaufbau/assets/core.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=LA.esc,SLUG='schnitt-trainer';
+const cls=p=>p==null?'g0':p>=80?'g3':p>=60?'g2':'g1';
+const sc=p=>`<span class="sc ${cls(p)}">${p==null?'–':p+' %'}</span>`;
+const ago=t=>{if(!t)return'–';const d=(Date.now()-new Date(t))/864e5;return d<1?'heute':d<2?'gestern':Math.floor(d)+' Tage'};
+LA.requireLogin().then(async()=>{
+ LA.who($('#who'));const root=$('#root');
+ if(LA.user.role!=='teacher'){root.innerHTML=`<div class="card"><b>Nur für Lehrpersonen.</b><p>Melde dich mit dem Lehrerkonto an.</p><button class="btn" onclick="LA.logout()">Abmelden</button></div>`;return}
+ let profs,prog;
+ try{[profs,prog]=await Promise.all([LA.profiles(),LA.allProgress()])}catch(e){root.innerHTML='<div class="card"><div class="msg err">'+esc(e.message)+'</div><button class="btn" onclick="location.reload()">Neu laden</button></div>';return}
+ const stu=profs.filter(p=>p.role==='student'&&!p.klasse);const by={};prog.filter(r=>r.slug===SLUG).forEach(r=>by[r.user_id]=r);
+ const act=stu.filter(s=>by[s.id]);const D=s=>by[s.id]?by[s.id].data||{}:{};const M=(s,m)=>(D(s).modes||{})[m];
+ const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
+ const miss={};act.forEach(s=>Object.entries(D(s).miss||{}).forEach(([q,n])=>{miss[q]=miss[q]||{n:0,who:new Set()};miss[q].n+=n;miss[q].who.add(s.name)}));
+ root.innerHTML=`<div class="card"><div class="kp">
+   <div><b>${act.length} / ${stu.length}</b><small>Lernende aktiv</small></div>
+   <div><b>${avg(act.map(s=>Math.round((D(s).cardsDone||0)/(D(s).cardsTotal||42)*100)))??'–'} %</b><small>Ø Lernkarten «sitzt»</small></div>
+   <div><b>${avg(act.filter(s=>D(s).examBest!=null).map(s=>D(s).examBest))??'–'} %</b><small>Ø bester Prüfungsmodus</small></div>
+   <div><b>${act.reduce((x,s)=>x+(D(s).examRuns||0),0)}</b><small>Prüfungsmodus total</small></div></div></div>
+ <div class="card"><div class="tools"><b>Lernende</b><button class="btn sec" id="csv">⬇️ CSV</button><button class="btn sec" onclick="location.reload()">🔄 Aktualisieren</button></div>
+  <div class="scroll" style="margin-top:.6rem"><table class="pr"><tr><th>Name</th><th>🃏 Karten sitzt</th><th>❓ Quiz</th><th>🩺 Doktor</th><th>📅 Wann</th><th>🎓 Prüfung best</th><th>🎓 letzte</th><th>Anz. Prüfung</th><th>Zuletzt</th></tr>
+  ${stu.map(s=>{const r=by[s.id],d=D(s),m=k=>M(s,k);
+   return`<tr data-s="${s.id}" style="cursor:${r?'pointer':'default'}"><td>${esc(s.name)} ${r?'▸':''}</td>
+   <td>${r?(d.cardsDone||0)+' / '+(d.cardsTotal||42):'–'}</td><td>${sc(m('quiz')?m('quiz').best:null)}</td><td>${sc(m('doc')?m('doc').best:null)}</td><td>${sc(m('when')?m('when').best:null)}</td>
+   <td>${sc(d.examBest!=null?d.examBest:null)}</td><td>${m('exam')?m('exam').last+' %':'–'}</td><td>${d.examRuns||0}</td><td>${r?ago(r.updated_at):'–'}</td></tr>`}).join('')||'<tr><td colspan="9">Noch niemand registriert. Klassencode für die Lernenden: <b>GLZ25b</b></td></tr>'}
+  </table></div><p class="small">Auf einen Namen tippen: seine häufigsten Fehler. Werte = Bestwert pro Übungsart.</p></div>
+ <div class="card"><b>🧠 Häufigste Fehler der Klasse</b><p class="small">Gut für die Repetition am 06.01.2027.</p>
+  <ol class="top">${Object.entries(miss).sort((a,b)=>b[1].n-a[1].n).slice(0,15).map(([q,v])=>`<li><b>${esc(q)}</b> <small>(${v.n}× · ${v.who.size} Pers.)</small></li>`).join('')||'<li>– noch nichts</li>'}</ol></div>`;
+ root.querySelectorAll('tr[data-s]').forEach(tr=>tr.onclick=()=>{const r=by[tr.dataset.s];if(!r)return;const n=tr.nextElementSibling;if(n&&n.classList.contains('det')){n.remove();return}
+  const mm=Object.entries((r.data||{}).miss||{}).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  tr.insertAdjacentHTML('afterend',`<tr class="det"><td colspan="9"><b>Häufigste Fehler</b><ol class="top">${mm.map(([q,c])=>`<li>${esc(q)} <small>(${c}×)</small></li>`).join('')||'<li>–</li>'}</ol></td></tr>`)});
+ $('#csv').onclick=()=>{const L=[['Name','Karten sitzt','Quiz best %','Doktor best %','Wann best %','Pruefung best %','Pruefungen','Zuletzt']].concat(stu.map(s=>{const d=D(s),m=k=>M(s,k)?M(s,k).best:'';return[s.name,d.cardsDone||0,m('quiz'),m('doc'),m('when'),d.examBest??'',d.examRuns||0,by[s.id]?by[s.id].updated_at.slice(0,10):'']}));
+  const csv=L.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='schnitt-trainer-GLZ25b.csv';a.click()};
+});
+</script></body></html>

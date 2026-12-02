@@ -24,10 +24,12 @@
 .top .btn.small{margin:0}
 ul.miss{padding-left:1.2rem}ul.miss li{margin:.5rem 0}
 </style></head><body>
-<header class="hero"><a href="../">← Alle Apps</a>
+<header class="hero"><a href="../">← Alle Apps</a><div class="who" id="who"></div>
 <h1>✂️ Schnitt-Trainer</h1><p>Obst, Beeren und Kletterpflanzen schneiden · L204, L205 · Prüfung am 13.01.2027</p>
-<div class="chips"><span class="chip">GLZ 25-28 B</span><span class="chip">2. Lehrjahr</span><span class="chip">ohne Login</span></div></header>
+<div class="chips"><span class="chip">GLZ 25-28 B</span><span class="chip">2. Lehrjahr</span><span class="chip">Klassencode GLZ25b</span></div></header>
 <div class="wrap" id="app"><div class="card">Lädt …</div></div>
+<script src="/lib/supabase-2.45.4.min.js"></script>
+<script src="../belagsaufbau/assets/config.js"></script><script src="../belagsaufbau/assets/core.js"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -147,15 +149,30 @@ const WHEN_OPTS=['❄️ Winter (Jan–März)','☀️ Sommer, nach der Ernte','
 const WHEN=[['Apfel (Erhaltungsschnitt)',0],['Birne (Verjüngungsschnitt)',0],['Aprikose',1],['Süsskirsche',1],['Sauerkirsche',1],['Zwetschge',1],['Pfirsich (Erhaltungsschnitt)',1],['Johannisbeere',0],['Stachelbeere',0],['Sommerhimbeere (abgetragene Ruten)',1],['Herbsthimbeere',0],['Clematis montana',2],['Clematis alpina',2],['Clematis viticella',3],['Clematis tangutica',3],['Winterjasmin',2],['Rebe (Zapfenschnitt)',0]];
 
 /* ================= Speicher ================= */
-const KEY='schnitt-trainer-v1';
-let ST={box:{},best:null,runs:0};
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object')ST=Object.assign(ST,s)}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
+const SLUG='schnitt-trainer';let KEY='schnitt-trainer-v1';
+let ST={box:{},best:null,runs:0,modes:{},miss:{}};
+function loadState(){
+  try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object')ST=Object.assign(ST,s)}catch(e){}
+  const p=window.LA&&LA.getProgress(SLUG);const d=p&&p.data;
+  if(d){ST.box=Object.assign({},d.box||{},ST.box);ST.modes=Object.assign({},d.modes||{},ST.modes);ST.miss=Object.assign({},d.miss||{},ST.miss);
+    if(d.examBest!=null&&(ST.best==null||d.examBest>ST.best))ST.best=d.examBest;ST.runs=Math.max(ST.runs||0,d.examRuns||0)}
+}
+let saveT=null;
+function save(extra){
+  try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}
+  if(!(window.LA&&LA.user))return;
+  const sitzt=CARDS.filter((_,i)=>boxOf(i)===3).length;
+  const o=Object.assign({box:ST.box,modes:ST.modes,miss:ST.miss,examBest:ST.best,examRuns:ST.runs,cardsDone:sitzt,cardsTotal:CARDS.length,progressPct:Math.round(sitzt/CARDS.length*100)},extra||{});
+  clearTimeout(saveT);saveT=setTimeout(()=>LA.saveProgress(SLUG,o),extra?0:1500);
+}
+function stat(mode,pts,max){const m=ST.modes[mode]||{runs:0,best:0,last:0};const pc=Math.round(pts/max*100);m.runs++;m.last=pc;m.best=Math.max(m.best,pc);m.at=new Date().toISOString();ST.modes[mode]=m}
+function missed(q){ST.miss[q]=(ST.miss[q]||0)+1}
 const boxOf=i=>ST.box[i]||1;
 
 /* ================= Ansichten ================= */
 const app=$('#app');
 function home(){
+  if(window.LA)LA.who($('#who'));
   const n=CARDS.length,c=[0,0,0];CARDS.forEach((_,i)=>c[boxOf(i)-1]++);
   app.innerHTML=`<div class="card"><div class="top"><b>Mein Stand bei den Lernkarten</b><small>${n} Karten</small></div>
    <div class="bar"><i style="width:${Math.round(c[2]/n*100)}%"></i></div>
@@ -169,14 +186,15 @@ function home(){
    <button class="btn warn" data-go="exam" style="grid-column:1/-1"><span>🎓</span>Prüfungsmodus<small>20 Fragen, Auswertung erst am Schluss</small></button>
   </div>
   <div class="card info" style="margin-top:1rem"><b>💡 So lernst du nachhaltig:</b> lieber 3 × 15 Minuten in den Ferien als einmal 2 Stunden am Abend vor der Prüfung. Zuerst selber überlegen, erst dann aufdecken.</div>
-  <p style="text-align:center"><button class="btn small sec" id="reset">Lernstand zurücksetzen</button></p>`;
+  ${window.LA&&LA.user&&LA.user.role==='teacher'?'<a class="btn" href="lehrer.html">👩‍🏫 Übersicht Lehrperson</a>':''}
+  <p style="text-align:center"><button class="btn small sec" id="reset">Lernkarten zurücksetzen</button></p>`;
   app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>({cards,quiz:()=>quiz(false),doc,when,exam:()=>quiz(true)})[b.dataset.go]());
   $('#reset').onclick=()=>{if(confirmBox())return};
   window.scrollTo(0,0);
 }
 function confirmBox(){ // ohne Browser-Dialog: zweimal tippen
-  const b=$('#reset');if(b.dataset.armed){ST={box:{},best:null,runs:0};save();home();return true}
-  b.dataset.armed=1;b.textContent='Nochmals tippen zum Bestätigen';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Lernstand zurücksetzen'}},3000);return false}
+  const b=$('#reset');if(b.dataset.armed){ST.box={};save();home();return true}
+  b.dataset.armed=1;b.textContent='Nochmals tippen zum Bestätigen';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Lernkarten zurücksetzen'}},3000);return false}
 const back=`<button class="btn small sec" data-home>← Menü</button>`;
 const wireHome=()=>app.querySelectorAll('[data-home]').forEach(b=>b.onclick=home);
 
@@ -214,7 +232,7 @@ function quiz(exam){
      <div class="q">${esc(x.q)}</div><div id="opts">${x.o.map((t,j)=>`<button class="opt" data-j="${j}"><span class="k">${'ABCD'[j]}</span>${esc(t)}</button>`).join('')}</div><div id="fb"></div></div>`;
     wireHome();
     app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
-      const j=+b.dataset.j,ok=j===x.a;if(ok)pts++;else miss.push(x);
+      const j=+b.dataset.j,ok=j===x.a;if(ok)pts++;else{miss.push(x);missed(x.q)}
       if(exam){k++;return show()}
       app.querySelectorAll('.opt').forEach(o=>{o.disabled=true;if(+o.dataset.j===x.a)o.classList.add('ok')});
       if(!ok)b.classList.add('no');
@@ -225,7 +243,8 @@ function quiz(exam){
   }
   function result(){
     const pc=Math.round(pts/qs.length*100);
-    if(exam){ST.runs++;if(ST.best==null||pc>ST.best)ST.best=pc;save()}
+    stat(exam?'exam':'quiz',pts,qs.length);
+    if(exam){ST.runs++;if(ST.best==null||pc>ST.best)ST.best=pc;save({pct:pc,finished:true})}else save({})
     const note=Math.round((pts/qs.length*5+1)*2)/2;
     app.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:3rem">${pc>=80?'🏆':pc>=60?'👍':'💪'}</div>
      <div class="q">${pts} von ${qs.length} richtig (${pc} %)</div>${exam?`<p class="small">Grobe Schätzung: Note ${note.toFixed(1)}</p>`:''}
@@ -242,6 +261,7 @@ function doc(){
   const order=shuffle(DOC.map((_,i)=>i));let k=0,pts=0;
   function show(){
     if(k>=order.length){
+      stat('doc',pts,order.length*2);save({});
       app.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:3rem">🩺</div><div class="q">${pts} von ${order.length*2} Punkten</div><p>Fehler im Garten erkennen ist Profi-Wissen. Genau so fragt die Prüfung: Ursache und Massnahme.</p></div><button class="btn" id="again">Nochmals</button><button class="btn sec" data-home>← Menü</button>`;
       wireHome();$('#again').onclick=doc;return}
     const d=DOC[order[k]];step(d,1);
@@ -253,7 +273,7 @@ function doc(){
      <div>${opts.map(t=>`<button class="opt" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div><div id="fb"></div></div>`;
     wireHome();
     app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
-      const ok=b.dataset.t===right;if(ok)pts++;
+      const ok=b.dataset.t===right;if(ok)pts++;else missed('Doktor: '+d[0]);
       app.querySelectorAll('.opt').forEach(o=>{o.disabled=true;if(o.dataset.t===right)o.classList.add('ok')});if(!ok)b.classList.add('no');
       $('#fb').innerHTML=`<div class="fb ${ok?'ok':'no'}">${ok?'✅ Richtig!':'❌ Richtig wäre: '+esc(right)}</div><button class="btn" id="nx">Weiter</button>`;
       $('#nx').onclick=()=>{if(s===1)step(d,2);else{k++;show()}};
@@ -267,13 +287,13 @@ function doc(){
 function when(){
   const list=shuffle(WHEN);let k=0,pts=0;
   function show(){
-    if(k>=list.length){app.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:3rem">📅</div><div class="q">${pts} von ${list.length} richtig</div><p>Merke: Kernobst im Winter, Steinobst im Sommer, Frühlingsblüher nach der Blüte.</p></div><button class="btn" id="again">Nochmals</button><button class="btn sec" data-home>← Menü</button>`;wireHome();$('#again').onclick=when;return}
+    if(k>=list.length){stat('when',pts,list.length);save({});app.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:3rem">📅</div><div class="q">${pts} von ${list.length} richtig</div><p>Merke: Kernobst im Winter, Steinobst im Sommer, Frühlingsblüher nach der Blüte.</p></div><button class="btn" id="again">Nochmals</button><button class="btn sec" data-home>← Menü</button>`;wireHome();$('#again').onclick=when;return}
     const [p,a]=list[k];
     app.innerHTML=`<div class="card"><div class="top">${back}<small>${k+1}/${list.length} · ${pts} richtig</small></div>
      <div class="q">Wann schneidest du:<br>${esc(p)}?</div>${WHEN_OPTS.map((t,j)=>`<button class="opt" data-j="${j}">${t}</button>`).join('')}<div id="fb"></div></div>`;
     wireHome();
     app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
-      const ok=+b.dataset.j===a;if(ok)pts++;
+      const ok=+b.dataset.j===a;if(ok)pts++;else missed('Wann schneiden: '+p);
       app.querySelectorAll('.opt').forEach(o=>{o.disabled=true;if(+o.dataset.j===a)o.classList.add('ok')});if(!ok)b.classList.add('no');
       $('#fb').innerHTML=`<div class="fb ${ok?'ok':'no'}">${ok?'✅ Richtig!':'❌ Richtig: '+WHEN_OPTS[a]}</div><button class="btn" id="nx">Weiter</button>`;
       $('#nx').onclick=()=>{k++;show()};
@@ -281,5 +301,5 @@ function when(){
   }
   show();
 }
-home();
+LA.requireLogin().then(u=>{KEY='schnitt-trainer-v1:'+u.id;loadState();home()}).catch(e=>{app.innerHTML='<div class="card"><b>Anmeldung nicht möglich.</b><p>'+esc(e.message||e)+'</p><button class="btn" onclick="location.reload()">Neu laden</button></div>'});
 </script></body></html>
