@@ -42,8 +42,8 @@ function home(){
  const nxt=P.find(p=>!S.done[p.n]);const L=P.map(p=>S.done[p.n]?p.letter:'');
  shell(`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>Gruppe ${S.grp.slice(1)}</b> <small>${esc(S.names||'')}</small><div class="small">${Object.keys(S.done).length} von 10 Bäumen</div></div><div class="pts">${pts()} P.</div></div>
   <div class="letters">${L.map(x=>`<b class="${x?'on':''}">${x||'?'}</b>`).join('')}</div><small>Eure Buchstaben. Am Schluss ergeben sie neu geordnet das Lösungswort.</small></div>
-  <div class="card">${P.map(p=>{const d=S.done[p.n],u=unlocked(p.n);return (p.n===9?`<div class="post ${(S.bingo||[]).length?'done':''}" data-bg="1"><div class="nr">🌿</div><div class="tx">Botanischer Garten<small>Knospen-Bingo: ${(S.bingo||[]).length} von 6</small></div></div>`:'')+
-   `<div class="post ${d?'done':u?(nxt&&nxt.n===p.n?'next':''):'lock'}" data-n="${p.n}"><div class="nr">${d?'✓':p.n}</div><div class="tx">${d?esc(p.full):'Posten '+p.n}<small>${esc(p.ort)}${d?' · Buchstabe '+p.letter:''}</small></div><div>${u?'›':'🔒'}</div></div>`}).join('')}
+  <div class="card">${P.map(p=>{const d=S.done[p.n],u=unlocked(p.n);return `<div class="post ${d?'done':u?(nxt&&nxt.n===p.n?'next':''):'lock'}" data-n="${p.n}"><div class="nr">${d?'✓':p.n}</div><div class="tx">${d?esc(p.full):'Posten '+p.n}<small>${esc(p.ort)}${d?' · Buchstabe '+p.letter:''}</small></div><div>${u?'›':'🔒'}</div></div>`}).join('')}
+   <div class="post ${(S.bingo||[]).length?'done':''}" data-bg="1"><div class="nr">🌿</div><div class="tx">Botanischer Garten<small>Knospen-Bingo: ${(S.bingo||[]).length} von 6</small></div></div>
    <div class="post ${S.word?'done':Object.keys(S.done).length===10?'next':'lock'}" data-fin="1"><div class="nr">🏁</div><div class="tx">Lösungswort<small>${S.word?'gelöst: '+BJ.word:'nach Posten 10'}</small></div></div></div>
   <p class="small">Daten: Baumkataster Basel-Stadt. Bei Problemen: Papier weiterführen, Lehrperson 079 257 84 82.</p>`);
  APP.querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{const n=+e.dataset.n;if(unlocked(n))post(n)});
@@ -71,13 +71,13 @@ function post(n){
  APP.querySelectorAll('.opt[data-k]').forEach(b=>b.onclick=async()=>{const k=b.dataset.k,i=+b.dataset.i,r=p[k][2];d[k]=i===r;d[k+'a']=i;S.done[n]=d;await save();post(n)});
 }
 function bingo(){S.bingo=S.bingo||[];S.bn=S.bn||{};
- shell(`<div class="card"><a href="#" id="back">← Übersicht</a><h2>🌿 Knospen-Bingo</h2><p>Botanischer Garten, Eingang Spalengraben 8 (Eintritt frei, 8 bis 17 Uhr). Findet zu jedem Feld eine Pflanze, lest das Schild ab und fotografiert sie. Pro Feld 1 Punkt.</p>
+ shell(`<div class="card"><a href="#" id="back">← Übersicht</a><h2>🌿 Knospen-Bingo</h2><p>Botanischer Garten, Eingang Spalengraben 8, gleich beim Petersplatz (Eintritt frei, 8 bis 17 Uhr). Findet zu jedem Feld eine Pflanze, lest das Schild ab und fotografiert sie. Pro Feld 1 Punkt.</p>
  ${BJ.bingo.map((b,i)=>`<label class="post" style="cursor:default"><input type="checkbox" data-b="${i}" ${S.bingo.includes(i)?'checked':''} style="width:28px;height:28px"><div class="tx">${esc(b)}<input class="fld" data-t="${i}" value="${esc(S.bn[i]||'')}" placeholder="Pflanze vom Schild"></div></label>`).join('')}
  <button class="btn" id="sv">Speichern</button></div>`,'Botanischer Garten');
  $('#back').onclick=e=>{e.preventDefault();home()};
  $('#sv').onclick=async()=>{S.bingo=[...APP.querySelectorAll('[data-b]')].filter(x=>x.checked&&APP.querySelector(`[data-t="${x.dataset.b}"]`).value.trim().length>2).map(x=>+x.dataset.b);APP.querySelectorAll('[data-t]').forEach(x=>S.bn[x.dataset.t]=x.value.trim());await save();home()}}
 function fin(){shell(`<div class="card"><a href="#" id="back">← Übersicht</a><h2>🏁 Lösungswort</h2><div class="letters">${P.map(p=>`<b class="on">${p.letter}</b>`).join('')}</div>
- ${S.word?`<div class="msg ok">✅ ${BJ.word}! Gratulation. Total ${pts()} Punkte. Ab zum Treffpunkt im Schützenmattpark.</div>`:`<p>Ordnet die Buchstaben neu. Tipp: Das ist das Thema des Tages.</p><input class="fld" id="w" placeholder="Lösungswort"><button class="btn" id="cw">Prüfen</button><div id="fb"></div>`}</div>`,'Finale');
+ ${S.word?`<div class="msg ok">✅ ${BJ.word}! Gratulation. Total ${pts()} Punkte. Ab zum Botanischen Garten (Eingang Spalengraben 8).</div>`:`<p>Ordnet die Buchstaben neu. Tipp: Das ist das Thema des Tages.</p><input class="fld" id="w" placeholder="Lösungswort"><button class="btn" id="cw">Prüfen</button><div id="fb"></div>`}</div>`,'Finale');
  $('#back').onclick=e=>{e.preventDefault();home()};const c=$('#cw');if(c)c.onclick=async()=>{if(fold($('#w').value)===fold(BJ.word)){S.word=true;S.end=Date.now();await save();fin()}else $('#fb').innerHTML='<div class="msg err">Noch nicht. Probiert weiter!</div>'}}
 LA.requireLogin().then(()=>{const pr=LA.getProgress(SLUG);S=Object.assign({grp:null,done:{},bingo:[],bn:{},word:false},pr&&pr.data||{});startGps();home()});
 </script></body></html>
