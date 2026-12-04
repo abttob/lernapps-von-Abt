@@ -31,8 +31,9 @@ const SLUG='baumjagd-basel',$=s=>document.querySelector(s),esc=s=>String(s==null
 const APP=$('#app'),P=BJ.posts;let S=null,MAP=null,ME=null,WATCH=null,POS=null,REC=[];
 const fold=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/ae/g,'a').replace(/oe/g,'o').replace(/ue/g,'u').replace(/ph/g,'f').replace(/th/g,'t').replace(/[^a-z]/g,'');
 function lev(a,b){const m=a.length,n=b.length;const d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]==b[j-1]?0:1));return d[m][n]}
-function okName(inp,acc){const x=fold(inp);if(x.length<3)return false;return acc.some(a=>{const y=fold(a);return x===y||lev(x,y)<=(y.length>7?2:1)||(x.length>=4&&y.endsWith(x)&&x.length>=y.length-4)||(y.length>=4&&x.endsWith(y))})}
-function okBot(inp,la){const g=fold(la.split(' ')[0]),x=fold(inp);return x.length>=4&&(x.startsWith(g)||lev(x.slice(0,g.length),g)<=1)}
+function okName(inp,acc,gen){const x=fold(inp);if(x.length<3)return false;/* nur Namen aus der Liste (mit Tippfehlern); Zusammensetzungen nur bei Gattungen aus gen (z. B. «Salweide» bei Weide) */
+ return acc.some(a=>{const y=fold(a);return x===y||lev(x,y)<=(y.length>7?2:1)})||(gen||[]).some(g=>{const y=fold(g);return x.endsWith(y)})}
+function okBot(inp,la){const g=fold(la.split(' ')[0]),x=fold(inp);return x.length>=4&&(x.startsWith(g)||lev(x.slice(0,g.length),g)<=(g.length>=6?2:1))}
 function dist(a,b,c,d){const R=6371e3,t=Math.PI/180,x=(d-b)*t*Math.cos((a+c)/2*t),y=(c-a)*t;return Math.round(Math.sqrt(x*x+y*y)*R)}
 const GRPID=()=>'BJ-'+S.grp;
 /* Antworten an die Lehrperson: records 'bj-ans' (Baumnamen) und 'bj-text' (Schnitt-Check, Lieblingspflanze) */
@@ -101,7 +102,7 @@ function post(n){CURPOST=n;
  const PG=$('#phgo');if(PG)PG.onclick=async()=>{const f=$('#phf').files[0];if(!f){$('#phfb').innerHTML='<div class="msg err">Zuerst ein Foto aufnehmen oder auswählen.</div>';return}
   PG.disabled=true;PG.textContent='Lädt hoch …';try{await LA.photo(f,'bj-p'+n,GRPID(),'Posten '+n+' · Gruppe '+S.grp.slice(1));await loadRec();await save();post(n)}catch(e){PG.disabled=false;PG.textContent='Foto hochladen';$('#phfb').innerHTML='<div class="msg err">'+esc(e.message)+'</div>'}};
  const C=$('#chk');if(C)C.onclick=async()=>{const v=$('#de').value.trim();if(!v)return;TRIES[n]=(TRIES[n]||0)+1;C.disabled=true;
-  try{if(okName(v,p.acc)){await sendName(p,v,'auto');post(n);return}}catch(e){C.disabled=false;$('#fb').innerHTML=`<div class="msg err">${esc(e.message)}</div>`;return}
+  try{if(okName(v,p.acc,p.gen)){await sendName(p,v,'auto');post(n);return}}catch(e){C.disabled=false;$('#fb').innerHTML=`<div class="msg err">${esc(e.message)}</div>`;return}
   C.disabled=false;$('#fb').innerHTML=`<div class="msg err">Die App erkennt «${esc(v)}» nicht. Schaut nochmals Rinde, Knospen und Früchte an (Bestimmungskarte).</div>`+(TRIES[n]>=2?`<button class="btn warn" id="send">An die Lehrperson senden: «${esc(v)}»</button>`:'');
   const k=$('#send');if(k)k.onclick=async()=>{k.disabled=true;try{await sendName(p,v,'offen');post(n)}catch(e){k.disabled=false;alert(e.message)}}};
  const B=$('#cbo');if(B)B.onclick=async()=>{B.disabled=true;const x=$('#bo').value;await answer(n,'bot',okBot(x,p.la)?1:0,x)};
