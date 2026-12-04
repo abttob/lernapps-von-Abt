@@ -2,22 +2,31 @@
 <title>Winter-Baumjagd · Lehrperson</title>
 <link rel="stylesheet" href="../belagsaufbau/assets/app.css"><link rel="stylesheet" href="/lib/leaflet/leaflet.css">
 <style>.wrap{max-width:1150px}table.pr{border-collapse:collapse;width:100%;font-size:.92rem;background:#fff}table.pr th,table.pr td{border:1px solid var(--line);padding:.45rem .5rem;text-align:center}
-table.pr th{background:#e8f6e2}table.pr td:first-child{text-align:left;font-weight:800}.ok{background:#d6f5d3}.half{background:#fff0b8}.no{background:#fde0de}#tmap{height:420px;border-radius:16px;border:3px solid var(--line)}
+table.pr th{background:#e8f6e2}table.pr td:first-child{text-align:left;font-weight:800}.ok{background:#d6f5d3}.half{background:#fff0b8}.no{background:#fde0de}#tmap{height:560px;border-radius:16px;border:3px solid var(--line)}
 .item{border:3px solid var(--line);border-radius:16px;padding:.7rem .9rem;margin:.5rem 0;background:#fff}.item.help{border-color:var(--red);background:#fdeceb}
 .item .acts{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem}.item .acts .btn{width:auto;min-height:44px;margin:0;padding:.4rem .9rem;font-size:1rem}
+.gal{display:flex;gap:.4rem;flex-wrap:wrap;margin:.3rem 0 .8rem}.gal a{display:block;text-align:center;font-size:.75rem;color:var(--muted);text-decoration:none}.gal img{width:92px;height:92px;object-fit:cover;border-radius:10px;border:2px solid var(--line);display:block}
+.leg{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}.leg label{display:flex;align-items:center;gap:.3rem;border:2px solid var(--line);border-radius:999px;padding:.2rem .7rem;font-weight:700;cursor:pointer}.leg i{width:14px;height:14px;border-radius:50%;display:inline-block}
 .cnt{display:inline-block;background:var(--red);color:#fff;border-radius:999px;padding:0 .55rem;font-size:.9rem;margin-left:.3rem}</style></head><body>
-<div class="hero"><a href="./">← Baumjagd</a><div class="who" id="who"></div><h1>👩‍🏫 Baumjagd: Lehrperson</h1><p>Hilferufe, Korrekturen, Punkte und Positionen · aktualisiert alle 20 Sekunden</p></div>
+<div class="hero"><a href="./">← Baumjagd</a><div class="who" id="who"></div><h1>👩‍🏫 Baumjagd: Lehrperson</h1><p>Hilferufe, Korrekturen, Punkte, Fotos und Wege der Gruppen · aktualisiert alle 20 Sekunden</p></div>
 <div class="wrap" id="root"><div class="card">Lädt …</div></div>
 <script src="/lib/supabase-2.45.4.min.js"></script>
 <script src="../belagsaufbau/assets/config.js"></script><script src="../belagsaufbau/assets/core.js"></script>
 <script src="/lib/leaflet/leaflet.js"></script><script src="data.js"></script>
 <script>
-const $=s=>document.querySelector(s),esc=LA.esc,SLUG='baumjagd-basel';let M=null,LY=null,BUSY=false;
+const $=s=>document.querySelector(s),esc=LA.esc,SLUG='baumjagd-basel';let M=null,LY=null,BUSY=false,DEMO_TR=null,HIDE={},FIT=false;
+const COL={G1:'#e74c3c',G2:'#2e86c1',G3:'#8e44ad',G4:'#e67e22',G5:'#16a085',G6:'#d4ac0d'};
+/* Testwege für die Vorschau: entlang der geplanten Route, unterschiedlich weit */
+function routePts(){return [BJ.start].concat(BJ.posts.map(p=>[p.lat,p.lon]),[BJ.ziel])}
+function demoTracks(){const R=routePts(),out={};[1,2,3,4,5,6].forEach(g=>{const pts=[],stop=[0.45,0.6,0.75,0.9,1,0.55][g-1];const N=R.length-1;let t=Math.round(Date.parse('2026-12-16T09:00:00+01:00')/1000);
+ for(let i=0;i<N;i++){for(let k=0;k<6;k++){const f=k/6,pos=(i+f)/N;if(pos>stop)break;const j=()=>(Math.random()-.5)*0.00025;pts.push([R[i][0]+(R[i+1][0]-R[i][0])*f+j(),R[i][1]+(R[i+1][1]-R[i][1])*f+j(),t]);t+=60}}
+ out['G'+g]=pts});return out}
 const ago=t=>{if(!t)return'–';const m=Math.round((Date.now()-t)/60000);return m<1?'jetzt':m+' min'};
 const ts=r=>(r.data&&r.data.t)||Date.parse(r.created_at)||0;
 function latestBy(list,keyf){const o={};list.forEach(r=>{const k=keyf(r);if(!o[k]||ts(r)>ts(o[k]))o[k]=r});return o}
 async function draw(){if(BUSY)return;BUSY=true;try{
- const [prog,ans,txt,hlp,qq,mem]=await Promise.all([LA.allProgress(),LA.list('bj-ans'),LA.list('bj-text'),LA.list('bj-help'),LA.list('bj-q'),LA.list('bj-member')]);
+ const [prog,ans,txt,hlp,qq,mem,trk,fot]=await Promise.all([LA.allProgress(),LA.list('bj-ans'),LA.list('bj-text'),LA.list('bj-help'),LA.list('bj-q'),LA.list('bj-member'),LA.list('bj-track'),LA.list('photo')]);
+ const PH=fot.filter(r=>r.grp&&String(r.grp).startsWith('BJ-')&&r.data&&String(r.data.ctx||'').startsWith('bj-'));
  const A=latestBy(ans,r=>r.data.grp+'|'+r.data.key),T=latestBy(txt,r=>r.data.grp+'|'+r.data.key);
  const groups={},G0=g=>groups[g]=groups[g]||{grp:g,names:[],done:{},pos:null};
  mem.forEach(r=>{const x=G0(r.data.grp);if(!x.names.includes(r.data.name))x.names.push(r.data.name)});
@@ -35,14 +44,32 @@ async function draw(){if(BUSY)return;BUSY=true;try{
   openAns.map(r=>`<div class="item"><b>Gruppe ${esc(r.data.grp.slice(1))}</b> · Posten ${r.data.post}: «<b>${esc(r.data.given)}</b>» <span class="small">richtig wäre: ${esc(r.data.expect)}</span><div class="acts"><button class="btn" data-ok="${r.id}">✓ richtig (2 P.)</button><button class="btn warn" data-no="${r.id}">✗ falsch</button></div></div>`).join('')+
   openTxt.map(r=>`<div class="item"><b>Gruppe ${esc(r.data.grp.slice(1))}</b> · ${r.data.key==='schnitt'?'✂️ Schnitt-Check':'🏁 Lieblingspflanze'}${(r.data.q||[]).map((q,i)=>`<div class="small" style="margin-top:.3rem">${esc(q)}</div><div>${esc((r.data.a||[])[i]||'–')}</div>`).join('')}<div class="acts">${[0,1,2,3].map(v=>`<button class="btn ${v?'':'sec'}" data-sc="${r.id}" data-v="${v}">${v} P.</button>`).join('')}</div></div>`).join('')+
   (openAns.length+openTxt.length?'':'<p class="small">Alles korrigiert.</p>');
- $('#tab').innerHTML=`<h2>🏆 Rangliste</h2><table class="pr"><tr><th>Gruppe</th><th>Punkte</th>${BJ.posts.map(p=>`<th title="${esc(p.full)}">${p.n}</th>`).join('')}<th>✂️</th><th>🏁</th><th>GPS</th></tr>
+ $('#tab').innerHTML=`<h2>🏆 Rangliste</h2><table class="pr"><tr><th>Gruppe</th><th>Punkte</th>${BJ.posts.map(p=>`<th title="${esc(p.full)}">${p.n}</th>`).join('')}<th>✂️</th><th>🏁</th><th>📷</th><th>GPS</th></tr>
  ${G.map(g=>{const d=groups[g];return`<tr><td>Gruppe ${esc(g.slice(1))}<br><small>${esc(d.names||'')}</small></td><td><b>${score(g)}</b></td>${BJ.posts.map(p=>{const a=A[g+'|p'+p.n];if(!a)return'<td>–</td>';const x=(d.done||{})[p.n]||{};const st=a.data.status,base=st==='auto'||st==='ok'?2:0;return`<td class="${st==='offen'?'half':base?'ok':'no'}" title="${esc(a.data.given)}">${st==='offen'?'⏳':base+(x.bot||0)+(x.mq?1:0)+(x.vq?1:0)}</td>`}).join('')}
-  ${['schnitt','lieblings'].map(k=>{const t=T[g+'|'+k];return`<td>${t?(t.data.score!=null?t.data.score:'⏳'):'–'}</td>`}).join('')}<td>${d.pos?ago(d.pos.t):'–'}</td></tr>`}).join('')||'<tr><td colspan="16">Noch keine Gruppe gestartet.</td></tr>'}</table><p class="small">Zahl = Punkte am Posten (max. 5). ⏳ = wartet auf deine Korrektur.</p>`;
+  ${['schnitt','lieblings'].map(k=>{const t=T[g+'|'+k];return`<td>${t?(t.data.score!=null?t.data.score:'⏳'):'–'}</td>`}).join('')}<td>${new Set(PH.filter(r=>r.grp==='BJ-'+g).map(r=>r.data.ctx)).size} / ${BJ.posts.length+1}</td><td>${d.pos?ago(d.pos.t):'–'}</td></tr>`}).join('')||'<tr><td colspan="17">Noch keine Gruppe gestartet.</td></tr>'}</table><p class="small">Zahl = Punkte am Posten (max. 5). ⏳ = wartet auf deine Korrektur.</p>`;
+ const gs=[...new Set(PH.map(r=>r.grp.slice(3)))].sort();
+ $('#fotos').innerHTML=`<h2>📷 Fotos der Gruppen</h2>`+(gs.map(g=>{const L=PH.filter(r=>r.grp==='BJ-'+g).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
+  return`<b>Gruppe ${esc(g.slice(1))}</b> <small>${esc((groups[g]||{}).names||'')}</small><div class="gal">${L.map(r=>{const c=r.data.ctx.replace('bj-','');const lab=c==='lieblings'?'🏁 Lieblingspfl.':'Posten '+c.slice(1);return`<a href="${esc(r.data.url)}" target="_blank" rel="noopener"><img src="${esc(r.data.url)}" alt="${esc(lab)}" loading="lazy">${esc(lab)}</a>`}).join('')}</div>`}).join('')||'<p class="small">Noch keine Fotos. Die Gruppen müssen an jedem Posten und bei der Lieblingspflanze ein Foto machen.</p>');
  APP_bind(ans,txt,hlp);
- if(!M){M=L.map('tmap').setView([47.541,7.6175],15);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(M);
-  BJ.posts.forEach(p=>L.circleMarker([p.lat,p.lon],{radius:8,color:'#2f7d3a',fillColor:'#6fcf6a',fillOpacity:.9}).addTo(M).bindTooltip(p.n+' '+p.full));
-  L.circleMarker(BJ.ziel,{radius:10,color:'#c0392b'}).addTo(M).bindTooltip('Ziel: Rosskastanie 191 Jahre');LY=L.layerGroup().addTo(M)}
- LY.clearLayers();G.forEach(g=>{const d=groups[g];if(d.pos)L.marker([d.pos.lat,d.pos.lon]).addTo(LY).bindTooltip(g+' · '+ago(d.pos.t),{permanent:true})});
+ if(!M){M=L.map('tmap').setView([47.5425,7.6185],15);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(M);
+  L.polyline(routePts(),{color:'#555',weight:3,dashArray:'6 8',opacity:.7}).addTo(M).bindTooltip('Geplante Route (Luftlinie zwischen den Posten)');
+  BJ.posts.forEach(p=>L.circleMarker([p.lat,p.lon],{radius:9,color:'#2f7d3a',fillColor:'#6fcf6a',fillOpacity:.95}).addTo(M).bindTooltip(String(p.n),{permanent:true,direction:'center',className:''}).bindPopup(p.n+' '+p.full));
+  L.circleMarker(BJ.start,{radius:9,color:'#1b4f72',fillColor:'#5dade2',fillOpacity:.95}).addTo(M).bindTooltip('Start: Tram St. Jakob');
+  L.circleMarker(BJ.ziel,{radius:11,color:'#c0392b',fillColor:'#f1948a',fillOpacity:.95}).addTo(M).bindTooltip('Ziel: Rosskastanie 191 Jahre');LY=L.layerGroup().addTo(M)}
+ /* Wege: pro Gruppe der längste Weg (jedes Handy speichert seinen eigenen) */
+ const TR={};trk.forEach(r=>{const g=r.data&&r.data.grp,pts=(r.data&&r.data.pts)||[];if(!g||!pts.length)return;if(!TR[g]||pts.length>TR[g].length)TR[g]=pts});
+ const SHOW=Object.keys(TR).length?TR:(DEMO_TR||{});
+ LY.clearLayers();const all=[];
+ Object.keys(SHOW).sort().forEach(g=>{if(HIDE[g])return;const pts=SHOW[g].map(p=>[p[0],p[1]]);all.push(...pts);const c=COL[g]||'#333';
+  L.polyline(pts,{color:c,weight:5,opacity:.85}).addTo(LY);
+  const last=SHOW[g][SHOW[g].length-1];L.circleMarker([last[0],last[1]],{radius:9,color:'#fff',weight:3,fillColor:c,fillOpacity:1}).addTo(LY).bindTooltip('Gruppe '+g.slice(1)+' · '+ago(last[2]*1000),{permanent:true,direction:'top'})});
+ G.forEach(g=>{const d=groups[g];if(d.pos&&!SHOW[g]&&!HIDE[g])L.marker([d.pos.lat,d.pos.lon]).addTo(LY).bindTooltip('Gruppe '+g.slice(1)+' · '+ago(d.pos.t),{permanent:true})});
+ const keys=[...new Set(Object.keys(SHOW).concat(G))].sort();
+ $('#leg').innerHTML=(keys.map(g=>`<label><input type="checkbox" data-hide="${g}" ${HIDE[g]?'':'checked'}><i style="background:${COL[g]||'#333'}"></i>Gruppe ${esc(g.slice(1))}${SHOW[g]?` · ${Math.round(SHOW[g].reduce((s,p,i,a)=>i?s+L.latLng(a[i-1][0],a[i-1][1]).distanceTo(L.latLng(p[0],p[1])):0,0)/100)/10} km`:''}</label>`).join('')||'<span class="small">Noch keine Wege. Sie werden am 16.12. ab 08.00 Uhr aufgezeichnet.</span>')+
+  (Object.keys(TR).length?'':`<button class="btn sec" id="demo" style="width:auto;min-height:40px;margin:0;padding:.3rem .9rem;font-size:.95rem">${DEMO_TR?'Testwege ausblenden':'🧪 Vorschau mit Testwegen'}</button>`);
+ document.querySelectorAll('[data-hide]').forEach(c=>c.onchange=()=>{HIDE[c.dataset.hide]=!c.checked;draw()});
+ const db=$('#demo');if(db)db.onclick=()=>{DEMO_TR=DEMO_TR?null:demoTracks();FIT=true;draw()};
+ if(FIT||(!window._fitOnce&&all.length)){window._fitOnce=true;FIT=false;M.fitBounds(all.length?L.latLngBounds(all):L.latLngBounds(routePts()),{padding:[30,30]})}
 }catch(e){$('#tab').innerHTML='<div class="msg err">'+esc(e.message)+'</div>'}finally{BUSY=false}}
 function APP_bind(ans,txt,hlp){const all=ans.concat(txt,hlp),find=id=>all.find(r=>r.id===id);
  const upd=async(id,f)=>{const r=find(id);if(!r)return;const d=Object.assign({},r.data);f(d);d.by='Lehrperson';try{await LA.update(id,d)}catch(e){alert(e.message)}draw()};
@@ -52,6 +79,6 @@ function APP_bind(ans,txt,hlp){const all=ans.concat(txt,hlp),find=id=>all.find(r
  document.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>upd(b.dataset.done,d=>d.state='erledigt'))}
 LA.requireLogin().then(()=>{LA.who($('#who'));
  if(LA.user.role!=='teacher'){$('#root').innerHTML='<div class="card"><b>Nur für Lehrpersonen.</b></div>';return}
- $('#root').innerHTML=`<div class="card" id="help"></div><div class="card" id="korr"></div><div class="card" id="tab">Lädt …</div><div class="card"><div id="tmap"></div></div>`;
+ $('#root').innerHTML=`<div class="card" id="help"></div><div class="card" id="korr"></div><div class="card" id="tab">Lädt …</div><div class="card"><h2>🗺️ Wege der Gruppen</h2><div class="leg" id="leg"></div><div id="tmap"></div><p class="small">Gestrichelt: geplante Route. Farbig: aufgezeichneter Weg jeder Gruppe (nur am 16.12., 08.00 bis 12.30 Uhr). Punkt = letzte Position.</p></div><div class="card" id="fotos"></div>`;
  draw();setInterval(draw,20000)});
 </script></body></html>

@@ -42,24 +42,36 @@ function nameState(n){const r=nameRec(n);return r?r.data.status:null}
 function textState(k){const r=latest('bj-text',k);return r?r.data:null}
 /* Fragen pro Gruppe: records 'bj-q', es zählt die erste Antwort der Gruppe */
 function gdone(n){const o={};REC.filter(r=>r.kind==='bj-q'&&r.data&&r.data.post===n).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at))).forEach(r=>{const f=r.data.f;if(o[f]==null){o[f]=r.data.v;o[f+'a']=r.data.a}});return o}
+function photoOf(key){return REC.find(r=>r.kind==='photo'&&r.data&&r.data.ctx==='bj-'+key)}
 function members(){const m=[...new Set(REC.filter(r=>r.kind==='bj-member').map(r=>r.data.name))];return m.join(', ')}
 const TRIES={};let CURPOST=null;
-async function loadRec(){if(!S||!S.grp)return;try{const L=await Promise.all(['bj-ans','bj-text','bj-q','bj-member'].map(k=>LA.list(k,{grp:GRPID()})));REC=[].concat(...L)}catch(e){console.warn(e)}}
+async function loadRec(){if(!S||!S.grp)return;try{const L=await Promise.all(['bj-ans','bj-text','bj-q','bj-member','photo'].map(k=>LA.list(k,{grp:GRPID()})));REC=[].concat(...L)}catch(e){console.warn(e)}}
 function pts(){let s=0;P.forEach(p=>{const st=nameState(p.n),d=gdone(p.n);if(st==='auto'||st==='ok')s+=2;s+=(d.bot||0)+(d.mq?1:0)+(d.vq?1:0)});['schnitt','lieblings'].forEach(k=>{const t=textState(k);if(t&&t.score!=null)s+=t.score});return s}
 function save(){const n=P.filter(p=>nameState(p.n)).length;S.points=pts();S.pos=POS;S.t=Date.now();return LA.saveProgress(SLUG,Object.assign({},S,{progressPct:Math.round(n/P.length*100),pct:Math.round(n/P.length*100)}))}
 function shell(inner,sub){APP.innerHTML=`<div class="hero"><a href="../">← Alle Apps</a><div class="who" id="who"></div><h1>🌳 Winter-Baumjagd</h1><p>${sub||'St. Jakob – Schwarzpark · Mittwoch, 16.12.2026'}</p></div><div class="wrap">${inner}${S&&S.grp?`<div class="bar2"><button class="btn sec" id="nhome">🗺️ Übersicht</button><button class="btn red" id="nhelp">🆘 Hilfe</button></div>`:''}</div>`;LA.who($('#who'));window.scrollTo(0,0);
  const h=$('#nhome');if(h)h.onclick=home;const g=$('#nhelp');if(g)g.onclick=help}
-function startGps(){if(WATCH||!navigator.geolocation)return;WATCH=navigator.geolocation.watchPosition(p=>{POS={lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy),t:Date.now()};if(ME&&MAP)ME.setLatLng([POS.lat,POS.lon]);const g=$('#gps');if(g&&window.TGT)g.textContent=`📍 noch ca. ${dist(POS.lat,POS.lon,TGT.lat,TGT.lon)} m`},()=>{},{enableHighAccuracy:true,maximumAge:15000});setInterval(()=>{if(POS&&S&&S.grp)save()},90000)}
+/* Weg der Gruppe: nur am Exkursionstag 16.12.2026, 08.00 bis 12.30 Uhr (Schweizer Zeit) */
+const TRK_FROM=Date.parse('2026-12-16T08:00:00+01:00'),TRK_TO=Date.parse('2026-12-16T12:30:00+01:00');
+let TRK=null;const tkey=()=>'bj:trk:'+(LA.user&&LA.user.id)+':'+(S&&S.grp);
+function trkLoad(){try{TRK=JSON.parse(localStorage.getItem(tkey())||'null')}catch(e){TRK=null}if(!TRK)TRK={id:null,pts:[],dirty:false}}
+function trkStore(){try{localStorage.setItem(tkey(),JSON.stringify(TRK))}catch(e){}}
+function trackPoint(){const now=Date.now();if(!S||!S.grp||!POS||now<TRK_FROM||now>TRK_TO||POS.acc>60)return;if(!TRK)trkLoad();
+ const last=TRK.pts[TRK.pts.length-1],ts=Math.round(now/1000);
+ if(!last||dist(last[0],last[1],POS.lat,POS.lon)>=15||ts-last[2]>=120){TRK.pts.push([POS.lat,POS.lon,ts]);if(TRK.pts.length>800)TRK.pts.splice(0,TRK.pts.length-800);TRK.dirty=true;trkStore()}}
+async function trkFlush(){if(!TRK||!TRK.dirty||!S||!S.grp)return;const d={grp:S.grp,by:S.names||LA.user.name,pts:TRK.pts,t:Date.now()};TRK.dirty=false;
+ try{if(TRK.id)await LA.update(TRK.id,d);else{const r=await LA.add('bj-track',GRPID(),d);TRK.id=r.id}trkStore()}catch(e){TRK.dirty=true;console.warn(e)}}
+setInterval(trkFlush,60000);
+function startGps(){if(WATCH||!navigator.geolocation)return;WATCH=navigator.geolocation.watchPosition(p=>{POS={lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy),t:Date.now()};trackPoint();if(ME&&MAP)ME.setLatLng([POS.lat,POS.lon]);const g=$('#gps');if(g&&window.TGT)g.textContent=`📍 noch ca. ${dist(POS.lat,POS.lon,TGT.lat,TGT.lon)} m`},()=>{},{enableHighAccuracy:true,maximumAge:15000});setInterval(()=>{if(POS&&S&&S.grp)save()},90000)}
 function unlocked(n){return n===1||!!nameState(n-1)}
 const ICON={auto:'✓',ok:'✓',offen:'⏳',falsch:'✗'},CLS={auto:'done',ok:'done',offen:'wait',falsch:'bad'};
 function home(){CURPOST=null;
  if(!S.grp){shell(`<div class="card"><h2>Welche Gruppe seid ihr?</h2><p class="small">Alle in der Gruppe sind angemeldet. Der Papier-Laufzettel gilt immer.</p><div class="grp">${[1,2,3,4,5,6].map(g=>`<button class="btn" data-g="${g}">Gruppe ${g}</button>`).join('')}</div>
   <label><b>Dein Vorname</b></label><input class="fld" id="names" placeholder="z. B. Lea" value="${esc(LA.user.name||'')}"><p class="small">Alle in der Gruppe melden sich an und wählen die gleiche Gruppe. Jede und jeder kann eintragen, alles ist sofort für die ganze Gruppe gespeichert. Fällt ein Handy aus, geht es auf einem anderen weiter.</p></div>`);
-  APP.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{b.disabled=true;S.grp='G'+b.dataset.g;S.names=$('#names').value.trim()||LA.user.name;S.start=Date.now();try{await LA.add('bj-member',GRPID(),{key:'m',grp:S.grp,name:S.names,t:Date.now()})}catch(e){}await loadRec();await save();home()});return}
+  APP.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{b.disabled=true;S.grp='G'+b.dataset.g;S.names=$('#names').value.trim()||LA.user.name;S.start=Date.now();TRK=null;try{await LA.add('bj-member',GRPID(),{key:'m',grp:S.grp,name:S.names,t:Date.now()})}catch(e){}await loadRec();await save();home()});return}
  const nxt=P.find(p=>!nameState(p.n));const sc=textState('schnitt'),lb=textState('lieblings');
  const tx=(t,open)=>t?(t.score!=null?t.score+' von 3 Punkten':'wird korrigiert'):open;
  shell(`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>Gruppe ${S.grp.slice(1)}</b> <small>${esc(members()||S.names||'')}</small><div class="small">${P.filter(p=>nameState(p.n)).length} von ${P.length} Bäumen · ⏳ = Lehrperson korrigiert noch</div></div><div class="pts">${pts()} P.</div></div></div>
-  <div class="card">${P.map(p=>{const st=nameState(p.n),u=unlocked(p.n);return `<div class="post ${st?CLS[st]:u?(nxt&&nxt.n===p.n?'next':''):'lock'}" data-n="${p.n}"><div class="nr">${st?ICON[st]:p.n}</div><div class="tx">${st==='auto'||st==='ok'||st==='falsch'?esc(p.full):'Posten '+p.n}<small>${esc(p.ort)}${st==='offen'?' · wird korrigiert':st==='falsch'?' · leider falsch':''}</small></div><div>${u?'›':'🔒'}</div></div>`+(p.n===3?`<div class="post ${sc?(sc.score!=null?'done':'wait'):''}" data-x="schnitt"><div class="nr">✂️</div><div class="tx">Schnitt-Check am Apfelbaum<small>${tx(sc,'bis 3 Punkte')}</small></div><div>›</div></div>`:'')}).join('')}
+  <div class="card">${P.map(p=>{const st=nameState(p.n),u=unlocked(p.n);return `<div class="post ${st?CLS[st]:u?(nxt&&nxt.n===p.n?'next':''):'lock'}" data-n="${p.n}"><div class="nr">${st?ICON[st]:p.n}</div><div class="tx">${st==='auto'||st==='ok'||st==='falsch'?esc(p.full):'Posten '+p.n}<small>${esc(p.ort)}${photoOf('p'+p.n)?' · 📷':''}${st==='offen'?' · wird korrigiert':st==='falsch'?' · leider falsch':''}</small></div><div>${u?'›':'🔒'}</div></div>`+(p.n===3?`<div class="post ${sc?(sc.score!=null?'done':'wait'):''}" data-x="schnitt"><div class="nr">✂️</div><div class="tx">Schnitt-Check am Apfelbaum<small>${tx(sc,'bis 3 Punkte')}</small></div><div>›</div></div>`:'')}).join('')}
    <div class="post ${lb?(lb.score!=null?'done':'wait'):''}" data-x="lieblings"><div class="nr">🏁</div><div class="tx">Unsere Lieblingspflanze<small>${tx(lb,'beim Ziel im Schwarzpark vorstellen')}</small></div><div>›</div></div></div>
   <p class="small">Daten: Baumkataster Basel-Stadt. Bei Problemen: «Hilfe» antippen.</p>`);
  APP.querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{const n=+e.dataset.n;if(unlocked(n))post(n)});
@@ -73,9 +85,12 @@ function post(n){CURPOST=n;
   :st==='offen'?`<div class="msg">⏳ Eure Antwort «${esc(rec.data.given)}» ist bei der Lehrperson. Ihr könnt schon weiter zum nächsten Posten.</div>`
   :st==='falsch'?`<div class="msg err">❌ Die Lehrperson sagt: leider falsch. Richtig ist <b>${esc(p.full)}</b>.</div>`
   :`<input class="fld" id="de" placeholder="Deutscher Name" autocomplete="off"><button class="btn" id="chk">Prüfen</button><div id="fb"></div>`;
+ const ph=photoOf('p'+n);
+ const photoBox=ph?`<div class="card"><b>📷 Euer Foto</b> ✅<img src="${esc(ph.data.url)}" alt="Foto Posten ${n}" style="display:block;width:100%;max-height:260px;object-fit:cover;border-radius:14px;margin-top:.5rem"></div>`
+  :`<div class="card"><b>📷 Schritt 1: Fotografiert euren Baum</b><p class="small">Der ganze Baum, gut erkennbar, am besten mit eurer Gruppe davor. Erst dann könnt ihr den Namen eingeben.</p><input type="file" accept="image/*" capture="environment" class="fld" id="phf"><button class="btn" id="phgo">Foto hochladen</button><div id="phfb"></div></div>`;
  shell(`<div class="card"><h2 style="margin:.2rem 0">Posten ${n} · ${esc(p.ort)}</h2><p>🔎 ${esc(p.clue)}</p>
   <div id="map"></div><span class="gps" id="gps">📍 GPS wird gesucht …</span> <a class="small" target="_blank" href="https://opendatabs.github.io/map-links/?lat=${p.lat}&lon=${p.lon}&p1=Baumkataster&p2=BA_Baeume">Baumkataster öffnen</a></div>
-  <div class="card"><b>Wie heisst euer Baum auf Deutsch?</b>${nameBox}
+  ${photoBox}${ph||st?`<div class="card"><b>Wie heisst euer Baum auf Deutsch?</b>${nameBox}`:'<div style="display:none">'}
   ${st?(d.bot!=null?`<div class="small">Botanisch: <b>${esc(p.la)}</b> ${d.bot?'✅ +1':''}</div>`:`<b>Botanischer Name (Gattung reicht für +1)</b><input class="fld" id="bo" placeholder="z. B. Tilia …" autocomplete="off"><button class="btn sec" id="cbo">Prüfen</button>`):''}</div>
   ${st?mc('mq',p.mq)+mc('vq',p.vq):''}
   ${st&&P.find(x=>x.n===n+1)?`<button class="btn" id="nextp">Weiter zu Posten ${n+1} ›</button>`:''}`,`Posten ${n} von ${P.length}`);
@@ -83,6 +98,8 @@ function post(n){CURPOST=n;
   L.circleMarker([p.lat,p.lon],{radius:11,color:'#2f7d3a',fillColor:'#6fcf6a',fillOpacity:.9}).addTo(MAP).bindTooltip('Euer Baum');
   ME=L.circleMarker(POS?[POS.lat,POS.lon]:[0,0],{radius:7,color:'#2e86c1',fillColor:'#2e86c1',fillOpacity:1}).addTo(MAP);
   if(POS)$('#gps').textContent=`📍 noch ca. ${dist(POS.lat,POS.lon,p.lat,p.lon)} m`}catch(e){$('#map').innerHTML='<p class="small" style="padding:1rem">Karte nicht verfügbar. Nutzt den QR-Code auf dem Laufzettel.</p>'}
+ const PG=$('#phgo');if(PG)PG.onclick=async()=>{const f=$('#phf').files[0];if(!f){$('#phfb').innerHTML='<div class="msg err">Zuerst ein Foto aufnehmen oder auswählen.</div>';return}
+  PG.disabled=true;PG.textContent='Lädt hoch …';try{await LA.photo(f,'bj-p'+n,GRPID(),'Posten '+n+' · Gruppe '+S.grp.slice(1));await loadRec();await save();post(n)}catch(e){PG.disabled=false;PG.textContent='Foto hochladen';$('#phfb').innerHTML='<div class="msg err">'+esc(e.message)+'</div>'}};
  const C=$('#chk');if(C)C.onclick=async()=>{const v=$('#de').value.trim();if(!v)return;TRIES[n]=(TRIES[n]||0)+1;C.disabled=true;
   try{if(okName(v,p.acc)){await sendName(p,v,'auto');post(n);return}}catch(e){C.disabled=false;$('#fb').innerHTML=`<div class="msg err">${esc(e.message)}</div>`;return}
   C.disabled=false;$('#fb').innerHTML=`<div class="msg err">Die App erkennt «${esc(v)}» nicht. Schaut nochmals Rinde, Knospen und Früchte an (Bestimmungskarte).</div>`+(TRIES[n]>=2?`<button class="btn warn" id="send">An die Lehrperson senden: «${esc(v)}»</button>`:'');
@@ -96,9 +113,12 @@ const TASK={schnitt:{t:'✂️ Schnitt-Check am Apfelbaum',q:['Ist das ein Hochs
  lieblings:{t:'🏁 Unsere Lieblingspflanze',q:['Name botanisch und deutsch','Warum ist sie unsere Lieblingspflanze?','2 Merkmale im Winter','Wo würdet ihr sie als Gärtnerin oder Gärtner verwenden? (L35)']}};
 function textTask(k){CURPOST=null;const T=TASK[k],cur=textState(k);
  shell(`<div class="card"><h2>${T.t}</h2>${k==='lieblings'?'<p>Beim Ziel stellt ihr eure Pflanze in 2 Minuten vor. Die Lehrperson vergibt dort bis 3 Punkte.</p>':'<p>Die Lehrperson korrigiert und vergibt bis 3 Punkte.</p>'}
+  ${k==='lieblings'?(photoOf('lieblings')?`<p><b>📷 Foto</b> ✅</p><img src="${esc(photoOf('lieblings').data.url)}" alt="Lieblingspflanze" style="display:block;width:100%;max-height:240px;object-fit:cover;border-radius:14px">`:`<label><b>📷 Foto eurer Lieblingspflanze (Pflicht)</b></label><input type="file" accept="image/*" capture="environment" class="fld" id="lphf">`):''}
   ${T.q.map((q,i)=>`<label><b>${esc(q)}</b></label><textarea class="fld" data-q="${i}">${esc(cur&&cur.a?cur.a[i]:'')}</textarea>`).join('')}
   ${cur&&cur.score!=null?`<div class="msg ok">Bewertet: ${cur.score} von 3 Punkten</div>`:`<button class="btn" id="sv">${cur?'Neu senden':'An die Lehrperson senden'}</button>`}</div>`,T.t);
- const b=$('#sv');if(b)b.onclick=async()=>{b.disabled=true;const a=[...APP.querySelectorAll('[data-q]')].map(x=>x.value.trim());
+ const b=$('#sv');if(b)b.onclick=async()=>{const lf=$('#lphf');if(k==='lieblings'&&!photoOf('lieblings')&&!(lf&&lf.files[0])){alert('Bitte zuerst ein Foto eurer Lieblingspflanze aufnehmen.');return}
+  b.disabled=true;const a=[...APP.querySelectorAll('[data-q]')].map(x=>x.value.trim());
+  if(lf&&lf.files[0]){try{await LA.photo(lf.files[0],'bj-lieblings',GRPID(),'Lieblingspflanze · Gruppe '+S.grp.slice(1))}catch(e){b.disabled=false;alert(e.message);return}}
   try{await LA.add('bj-text',GRPID(),{key:k,grp:S.grp,names:members()||S.names||'',by:S.names,a,q:T.q,score:null,t:Date.now()});await loadRec();await save();home()}catch(e){b.disabled=false;alert(e.message)}}}
 function help(){CURPOST=null;shell(`<div class="card"><h2>🆘 Hilfe</h2>
   <p><b>📍 GPS:</b> Ins Freie stehen, 30 Sekunden warten, «Genauer Standort» einschalten, Stromsparmodus aus.</p>
