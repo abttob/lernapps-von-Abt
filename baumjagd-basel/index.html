@@ -28,7 +28,7 @@ textarea.fld{min-height:80px}
 <script src="/lib/leaflet/leaflet.js"></script><script src="data.js"></script>
 <script>
 const SLUG='baumjagd-basel',$=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const APP=$('#app'),P=BJ.posts;let S=null,MAP=null,ME=null,WATCH=null,POS=null,REC=[];
+const APP=$('#app');let P=[];/* jede Gruppe hat eigene Bäume */const setP=()=>{P=(S&&S.grp&&BJ.groups[S.grp])||[]};let S=null,MAP=null,ME=null,WATCH=null,POS=null,REC=[];
 const fold=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/ae/g,'a').replace(/oe/g,'o').replace(/ue/g,'u').replace(/ph/g,'f').replace(/th/g,'t').replace(/[^a-z]/g,'');
 function lev(a,b){const m=a.length,n=b.length;const d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]==b[j-1]?0:1));return d[m][n]}
 function okName(inp,acc,gen){const x=fold(inp);if(x.length<3)return false;/* nur Namen aus der Liste (mit Tippfehlern); Zusammensetzungen nur bei Gattungen aus gen (z. B. «Salweide» bei Weide) */
@@ -47,7 +47,7 @@ function photoOf(key){return REC.find(r=>r.kind==='photo'&&r.data&&r.data.ctx===
 function members(){const m=[...new Set(REC.filter(r=>r.kind==='bj-member').map(r=>r.data.name))];return m.join(', ')}
 const TRIES={};let CURPOST=null;
 async function loadRec(){if(!S||!S.grp)return;try{const L=await Promise.all(['bj-ans','bj-text','bj-q','bj-member','photo'].map(k=>LA.list(k,{grp:GRPID()})));REC=[].concat(...L)}catch(e){console.warn(e)}}
-function pts(){let s=0;P.forEach(p=>{const st=nameState(p.n),d=gdone(p.n);if(st==='auto'||st==='ok')s+=2;s+=(d.bot||0)+(d.mq?1:0)+(d.vq?1:0)});['schnitt','lieblings'].forEach(k=>{const t=textState(k);if(t&&t.score!=null)s+=t.score});return s}
+function pts(){let s=0;P.forEach(p=>{const st=nameState(p.n),d=gdone(p.n);if(st==='auto'||st==='ok')s+=2;s+=(d.bot||0)+(d.mq?1:0)+(d.vq?1:0)+(d.pq0?1:0)+(d.pq1?1:0)});['schnitt','lieblings'].forEach(k=>{const t=textState(k);if(t&&t.score!=null)s+=t.score});return s}
 function save(){const n=P.filter(p=>nameState(p.n)).length;S.points=pts();S.pos=POS;S.t=Date.now();return LA.saveProgress(SLUG,Object.assign({},S,{progressPct:Math.round(n/P.length*100),pct:Math.round(n/P.length*100)}))}
 function shell(inner,sub){APP.innerHTML=`<div class="hero"><a href="../">← Alle Apps</a><div class="who" id="who"></div><h1>🌳 Winter-Baumjagd</h1><p>${sub||'St. Jakob – Schwarzpark · Mittwoch, 16.12.2026'}</p></div><div class="wrap">${inner}${S&&S.grp?`<div class="bar2"><button class="btn sec" id="nhome">🗺️ Übersicht</button><button class="btn red" id="nhelp">🆘 Hilfe</button></div>`:''}</div>`;LA.who($('#who'));window.scrollTo(0,0);
  const h=$('#nhome');if(h)h.onclick=home;const g=$('#nhelp');if(g)g.onclick=help}
@@ -68,11 +68,11 @@ const ICON={auto:'✓',ok:'✓',offen:'⏳',falsch:'✗'},CLS={auto:'done',ok:'d
 function home(){CURPOST=null;
  if(!S.grp){shell(`<div class="card"><h2>Welche Gruppe seid ihr?</h2><p class="small">Alle in der Gruppe sind angemeldet. Der Papier-Laufzettel gilt immer.</p><div class="grp">${[1,2,3,4,5,6].map(g=>`<button class="btn" data-g="${g}">Gruppe ${g}</button>`).join('')}</div>
   <label><b>Dein Vorname</b></label><input class="fld" id="names" placeholder="z. B. Lea" value="${esc(LA.user.name||'')}"><p class="small">Alle in der Gruppe melden sich an und wählen die gleiche Gruppe. Jede und jeder kann eintragen, alles ist sofort für die ganze Gruppe gespeichert. Fällt ein Handy aus, geht es auf einem anderen weiter.</p></div>`);
-  APP.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{b.disabled=true;S.grp='G'+b.dataset.g;S.names=$('#names').value.trim()||LA.user.name;S.start=Date.now();TRK=null;try{await LA.add('bj-member',GRPID(),{key:'m',grp:S.grp,name:S.names,t:Date.now()})}catch(e){}await loadRec();await save();home()});return}
+  APP.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{b.disabled=true;S.grp='G'+b.dataset.g;setP();S.names=$('#names').value.trim()||LA.user.name;S.start=Date.now();TRK=null;try{await LA.add('bj-member',GRPID(),{key:'m',grp:S.grp,name:S.names,t:Date.now()})}catch(e){}await loadRec();await save();home()});return}
  const nxt=P.find(p=>!nameState(p.n));const sc=textState('schnitt'),lb=textState('lieblings');
  const tx=(t,open)=>t?(t.score!=null?t.score+' von 3 Punkten':'wird korrigiert'):open;
  shell(`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>Gruppe ${S.grp.slice(1)}</b> <small>${esc(members()||S.names||'')}</small><div class="small">${P.filter(p=>nameState(p.n)).length} von ${P.length} Bäumen · ⏳ = Lehrperson korrigiert noch</div></div><div class="pts">${pts()} P.</div></div></div>
-  <div class="card">${P.map(p=>{const st=nameState(p.n),u=unlocked(p.n);return `<div class="post ${st?CLS[st]:u?(nxt&&nxt.n===p.n?'next':''):'lock'}" data-n="${p.n}"><div class="nr">${st?ICON[st]:p.n}</div><div class="tx">${st==='auto'||st==='ok'||st==='falsch'?esc(p.full):'Posten '+p.n}<small>${esc(p.ort)}${photoOf('p'+p.n)?' · 📷':''}${st==='offen'?' · wird korrigiert':st==='falsch'?' · leider falsch':''}</small></div><div>${u?'›':'🔒'}</div></div>`+(p.n===3?`<div class="post ${sc?(sc.score!=null?'done':'wait'):''}" data-x="schnitt"><div class="nr">✂️</div><div class="tx">Schnitt-Check am Apfelbaum<small>${tx(sc,'bis 3 Punkte')}</small></div><div>›</div></div>`:'')}).join('')}
+  <div class="card">${P.map(p=>{const st=nameState(p.n),u=unlocked(p.n);return `<div class="post ${st?CLS[st]:u?(nxt&&nxt.n===p.n?'next':''):'lock'}" data-n="${p.n}"><div class="nr">${st?ICON[st]:p.n}</div><div class="tx">${st==='auto'||st==='ok'||st==='falsch'?esc(p.full):'Posten '+p.n}<small>${esc(p.ort)}${photoOf('p'+p.n)?' · 📷':''}${st==='offen'?' · wird korrigiert':st==='falsch'?' · leider falsch':''}</small></div><div>${u?'›':'🔒'}</div></div>`+(p.obst==='apfel'?`<div class="post ${sc?(sc.score!=null?'done':'wait'):''}" data-x="schnitt"><div class="nr">✂️</div><div class="tx">Schnitt- und Pflege-Check am Apfelbaum<small>${tx(sc,'bis 3 Punkte')}</small></div><div>›</div></div>`:'')}).join('')}
    <div class="post ${lb?(lb.score!=null?'done':'wait'):''}" data-x="lieblings"><div class="nr">🏁</div><div class="tx">Unsere Lieblingspflanze<small>${tx(lb,'beim Ziel im Schwarzpark vorstellen')}</small></div><div>›</div></div></div>
   <p class="small">Daten: Baumkataster Basel-Stadt. Bei Problemen: «Hilfe» antippen.</p>`);
  APP.querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{const n=+e.dataset.n;if(unlocked(n))post(n)});
@@ -93,7 +93,7 @@ function post(n){CURPOST=n;
   <div id="map"></div><span class="gps" id="gps">📍 GPS wird gesucht …</span> <a class="small" target="_blank" href="https://opendatabs.github.io/map-links/?lat=${p.lat}&lon=${p.lon}&p1=Baumkataster&p2=BA_Baeume">Baumkataster öffnen</a></div>
   ${photoBox}${ph||st?`<div class="card"><b>Wie heisst euer Baum auf Deutsch?</b>${nameBox}`:'<div style="display:none">'}
   ${st?(d.bot!=null?`<div class="small">Botanisch: <b>${esc(p.la)}</b> ${d.bot?'✅ +1':''}</div>`:`<b>Botanischer Name (Gattung reicht für +1)</b><input class="fld" id="bo" placeholder="z. B. Tilia …" autocomplete="off"><button class="btn sec" id="cbo">Prüfen</button>`):''}</div>
-  ${st?mc('mq',p.mq)+mc('vq',p.vq):''}
+  ${st?mc('mq',p.mq)+mc('vq',p.vq):''}${st&&p.pq0?'<h3 style="margin:.9rem 0 .2rem">🌳 Pflege-Aufgaben am Obstbaum</h3><p class="small" style="margin:0">Je 1 Punkt. Schaut euch den Baum dafür genau an.</p>'+mc('pq0',p.pq0)+mc('pq1',p.pq1):''}
   ${st&&P.find(x=>x.n===n+1)?`<button class="btn" id="nextp">Weiter zu Posten ${n+1} ›</button>`:''}`,`Posten ${n} von ${P.length}`);
  try{if(MAP){MAP.remove();MAP=null}MAP=L.map('map').setView([p.lat,p.lon],18);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(MAP);
   L.circleMarker([p.lat,p.lon],{radius:11,color:'#2f7d3a',fillColor:'#6fcf6a',fillOpacity:.9}).addTo(MAP).bindTooltip('Euer Baum');
@@ -110,7 +110,7 @@ function post(n){CURPOST=n;
  const nx=$('#nextp');if(nx)nx.onclick=()=>post(n+1);
 }
 async function answer(n,f,v,a){try{await loadRec();if(gdone(n)[f]==null)await LA.add('bj-q',GRPID(),{key:'q'+n+f,post:n,f,v,a,grp:S.grp,by:S.names,t:Date.now()});await loadRec();await save()}catch(e){alert(e.message)}post(n)}
-const TASK={schnitt:{t:'✂️ Schnitt-Check am Apfelbaum',q:['Ist das ein Hochstamm? Wie hoch ist der Stamm etwa?','Welche Fachbegriffe habt ihr am Baum gefunden (Fruchtspiess, Ringelspiess, Wasserschoss …)?','Welche 2 Äste würdet ihr im Winter wegschneiden und warum? (nur zeigen, nichts schneiden!)']},
+const TASK={schnitt:{t:'✂️ Schnitt- und Pflege-Check am Apfelbaum',q:['Ist das ein Hochstamm? Wie hoch ist der Stamm etwa?','Welche Fachbegriffe habt ihr am Baum gefunden (Fruchtspiess, Ringelspiess, Wasserschoss …)?','Welche 2 Äste würdet ihr im Winter wegschneiden und warum? (nur zeigen, nichts schneiden!)','Pflegehinweis für die Stadtgärtnerei: Wie sieht die Baumscheibe aus, und was empfehlt ihr (Mulch, Rasen entfernen, Stammanstrich, Misteln, Krankheiten)?']},
  lieblings:{t:'🏁 Unsere Lieblingspflanze',q:['Name botanisch und deutsch','Warum ist sie unsere Lieblingspflanze?','2 Merkmale im Winter','Wo würdet ihr sie als Gärtnerin oder Gärtner verwenden? (L35)']}};
 function textTask(k){CURPOST=null;const T=TASK[k],cur=textState(k);
  shell(`<div class="card"><h2>${T.t}</h2>${k==='lieblings'?'<p>Beim Ziel stellt ihr eure Pflanze in 2 Minuten vor. Die Lehrperson vergibt dort bis 3 Punkte.</p>':'<p>Die Lehrperson korrigiert und vergibt bis 3 Punkte.</p>'}
@@ -131,7 +131,7 @@ function help(){CURPOST=null;shell(`<div class="card"><h2>🆘 Hilfe</h2>
   try{await LA.add('bj-help',GRPID(),{grp:S.grp,names:S.names||'',msg:m,pos:POS,state:'offen',t:Date.now()})}catch(e){}
   $('#fb').innerHTML=`<div class="msg">Die Lehrperson sieht eure Meldung. Falls Teams nicht startet: <a href="tel:${esc(BJ.tel)}">${esc(BJ.tel)}</a></div>`;
   location.href='https://teams.microsoft.com/l/call/0/0?users='+encodeURIComponent(BJ.teams)}}
-LA.requireLogin().then(async()=>{const pr=LA.getProgress(SLUG);S=Object.assign({grp:null,names:''},pr&&pr.data||{});delete S.done;startGps();await loadRec();home();
+LA.requireLogin().then(async()=>{const pr=LA.getProgress(SLUG);S=Object.assign({grp:null,names:''},pr&&pr.data||{});delete S.done;setP();startGps();await loadRec();home();
  const sig=()=>REC.length+JSON.stringify(REC.map(r=>r.data&&(r.data.status+'|'+r.data.score)));
  setInterval(async()=>{const b=sig();await loadRec();if(sig()===b||document.querySelector('input:focus,textarea:focus'))return;if(CURPOST)post(CURPOST);else if(APP.querySelector('[data-n]'))home()},20000)});
 </script></body></html>
