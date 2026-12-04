@@ -233,7 +233,7 @@ async function chooseGroup(){
     try{if(LA.demo)store.set("exk:grp",g);else await q(client().from("exk_members").upsert({event:EV,user_id:ME.id,grp:g,name:ME.name}));GRP=g;boot()}catch(e){alert(e.message)}})
 }
 
-function timeline(){return `<table class="timeline"><tr><td>07.30</td><td>Bahnhof SBB: Start, Regeln, GPS</td></tr><tr><td>07.40</td><td>Tram 10/11 bis M-Parc, 10 Min. zu Fuss</td></tr><tr><td>08.00</td><td>Wolfgottesacker: QV-Prüfungsplatz, dann Arten-Jagd</td></tr><tr><td>08.55</td><td>Start Schnitzeljagd zu Fuss, unterwegs Bäume bestimmen (Tram 10/11 bis Bahnhof SBB erlaubt)</td></tr><tr><td>10.45</td><td>Spätestens jetzt beim Hebelplatz</td></tr><tr><td>10.50</td><td>Wer noch nicht beim Hebelplatz ist: direkt zum Botanischen Garten</td></tr><tr><td>11.05</td><td>Alle im Botanischen Garten, Mini-Auftrag</td></tr><tr><td>11.20</td><td>Gemeinsamer Abschluss</td></tr></table>`}
+function timeline(){return `<table class="timeline"><tr><td>07.30</td><td>Bahnhof SBB: Start, Regeln, GPS</td></tr><tr><td>07.40</td><td>Tram 10/11 bis M-Parc, 10 Min. zu Fuss</td></tr><tr><td>08.00</td><td>Wolfgottesacker: QV-Prüfungsplatz, dann Arten-Jagd</td></tr><tr><td>08.55</td><td>Start Schnitzeljagd zu Fuss, unterwegs Bäume bestimmen (Tram 10/11 bis Bahnhof SBB erlaubt)</td></tr><tr><td>10.45</td><td>Spätestens jetzt beim Hebelplatz</td></tr><tr><td>10.50</td><td>Wer noch nicht beim Hebelplatz ist: direkt zum Botanischen Garten</td></tr><tr><td>11.05</td><td>Alle im Botanischen Garten, Mini-Auftrag</td></tr><tr><td>11.20</td><td>Gemeinsamer Abschluss</td></tr><tr><td>ca. 11.35</td><td>Ende, selbständig nach Muttenz (ABU 13.00 Uhr)</td></tr></table>`}
 
 function stateOf(p,list){
   if(p.id==="walk"||p.id==="liste")return "open";
@@ -292,7 +292,7 @@ function vRegeln(){
    <div class="rule"><div class="ic">📚</div><div><b>Eure Funde werden zur Lernliste.</b> Alle Arten, die die Klasse auf dem Friedhof meldet, kommen in eine gemeinsame «Artenliste». Dazu seht ihr eure eigenen Bäume von unterwegs und von den Posten mit Lösung. Mit ihr lernt ihr nach der Exkursion weiter.</div></div>
    <div class="rule"><div class="ic">🕊️</div><div><b>Mit Respekt:</b> Pflanzen auf dem Friedhof respektieren und nichts abschneiden, leise sein.</div></div>
    <div class="rule"><div class="ic">🆘</div><div><b>Bei Problemen</b> unten auf «Hilfe» tippen. Kommt ihr nicht weiter, ruft ihr die Lehrperson über Teams an.</div></div>
-   <div class="rule"><div class="ic">⏰</div><div><b>Um 11.05 Uhr</b> sind alle im Botanischen Garten. Abschluss um 11.20 Uhr. Znüni bringt ihr selbst mit.</div></div>
+   <div class="rule"><div class="ic">⏰</div><div><b>Um 11.05 Uhr</b> sind alle im Botanischen Garten. Abschluss um 11.20 Uhr, Ende ca. 11.35 Uhr. Znüni bringt ihr selbst mit.</div></div>
    <label><input type="checkbox" id="ok1"> Wir haben die Regeln gelesen und machen alle mit.</label>
    <label>Wer ist heute in der Gruppe?</label><input class="fld" id="names" placeholder="Vornamen, durch Komma getrennt">
    <button class="btn primary" id="go">Los geht's</button></div>`;
@@ -517,7 +517,7 @@ function vWalk(){
     sel.clearLayers();L.circleMarker([t.lat,t.lon],{radius:13,color:"#c0392b",weight:3,fillOpacity:0}).addTo(sel);m.setView([t.lat,t.lon],19);
     $("wf").innerHTML=`<div class="card" style="border:2px solid var(--blue)"><h2>🌳 Baum ${esc(t.nr)}</h2><p class="small">Der rote Kreis auf der Karte zeigt den Baum. Stehen mehrere Bäume dort, nehmt den, der am nächsten beim Kreis steht. Schaut Rinde, Knospen, Wuchs und Früchte an.</p>
       <label>Deutscher Name</label><input class="fld" id="wde" autocomplete="off"><label>Lateinischer Name (Gattung + Art)</label><input class="fld" id="wla" autocomplete="off">
-      ${photoField("wph","📷 Foto (freiwillig, z. B. Knospen)")}
+      ${photoField("wph","📷 Foto vom Baum (Pflicht): Knospen, Rinde oder ganzer Baum")}
       <button class="btn primary" id="wgo">Prüfen (1 Versuch)</button>
       <button class="btn inline" id="wnb" style="margin-top:8px">🚫 Baum nicht bestimmbar?</button><div id="wnbx" class="hidden"><label>Warum könnt ihr ihn nicht bestimmen? (z. B. gefällt, nicht auffindbar, Baustelle)</label><textarea class="fld" id="wnbt"></textarea><button class="btn" id="wnbgo">Melden (gibt keine Punkte)</button></div><div id="wfb"></div></div>`;
     $("wnb").onclick=()=>$("wnbx").classList.toggle("hidden");
@@ -526,8 +526,9 @@ function vWalk(){
         $("wf").innerHTML=`<div class="card"><div class="fb info">Gemeldet: nicht bestimmbar (0 Punkte). Die Lehrperson sieht euren Kommentar.<br>Es wäre gewesen: <b>${esc(t.de[0])}</b> · <i>${esc(t.la)}</i></div></div>`;draw()}catch(e){alert(e.message);$("wnbgo").disabled=false}};
     bindPhoto("wph");$("wf").scrollIntoView({behavior:"smooth"});
     $("wgo").onclick=async()=>{const de=$("wde").value.trim(),la=$("wla").value.trim();if(!de&&!la){toast("Bitte mindestens einen Namen eingeben.");return}
+      if(!$("wph").files[0]){toast("Bitte zuerst ein Foto vom Baum machen.");return}
       $("wgo").disabled=true;
-      try{let url=null;if($("wph").files[0])url=await photo($("wph").files[0],"Unterwegs "+t.nr);
+      try{const url=await photo($("wph").files[0],"Unterwegs "+t.nr);
         const pl=Math.max(checkLat(la,t.la),...t.syn.map(x=>checkLat(la,x))),pd=checkDe(de,t.de)?1:0;const auto=pl+pd;
         const r=[["Lateinisch: "+(pl===2?"richtig":pl===1?"Gattung richtig":"falsch"),pl===2],["Deutsch: "+(pd?"richtig":"falsch"),pd>0]];
         await save("u_"+t.nr,{de,la,loesung_la:t.la,loesung_de:t.de[0],foto:url,r,baum:t.nr,lat:t.lat,lon:t.lon},auto,false);
@@ -620,7 +621,7 @@ async function teacher(){
   $("app").querySelector(".wrap")||0;document.querySelector(".wrap").classList.add("wide");
   V.innerHTML=`<h1>🧑‍🏫 Exkursion Basel · Lehrperson</h1><p class="sub">${esc(D.datum)} · <a href="?lernende=1&test=1">Als Testgruppe ausprobieren</a> · <a href="#" id="exp">⬇️ Daten exportieren</a></p>
    <div id="tHelp"></div>
-   <div class="grid2"><div class="card"><h2>🗺️ Live-Karte</h2><div class="map big" id="tmap"></div><p class="small">Jede Gruppe hat ihre Farbe: Linie = gelaufene Route, grosser Punkt = letzter Standort, Kreis mit Nummer = Bäume der Gruppe (1–3 Posten, ★ Bonus; ausgefüllt = erledigt). Kleine Punkte = Unterwegs-Bäume (grau offen, farbig = bestimmt). Gruppen rechts oben ein- und ausblenden. Aktualisiert alle 20 Sekunden.</p></div>
+   <div class="grid2"><div class="card"><h2>🗺️ Live-Karte</h2><div class="map big" id="tmap"></div><p class="small">Jede Gruppe hat ihre Farbe: gestrichelte Linie = geplante Route (Luftlinie), durchgezogene Linie = gelaufene Route, grosser Punkt = letzter Standort, Kreis mit Nummer = Bäume der Gruppe (1–3 Posten, ★ Bonus; ausgefüllt = erledigt). Kleine Punkte = Unterwegs-Bäume (grau offen, farbig = bestimmt). Gruppen rechts oben ein- und ausblenden. Aktualisiert alle 20 Sekunden.</p></div>
    <div><div class="card"><h2>👥 Gruppen</h2><div id="tGr"></div></div><div class="card"><h2>🏆 Punkte</h2><div id="tRank"></div></div></div></div>
    <div class="card"><h2>✍️ Zu bewerten</h2><div class="tabs" id="rvTabs"><button data-f="open" class="on">Offen</button><button data-f="all">Alle</button></div><div id="tRv"></div></div>
    <div class="card"><h2>🌿 Arten-Jagd Wolfgottesacker</h2><div id="tCl"></div></div>
@@ -634,6 +635,7 @@ async function teacher(){
   const GL={},GT={};const ctl={};
   Object.keys(D.groups).concat(["T"]).forEach(g=>{GL[g]=L.layerGroup().addTo(tMap);GT[g]=L.layerGroup().addTo(GL[g]);
     ctl[`<span style="display:inline-block;width:22px;height:5px;background:${GCOL[g]};vertical-align:middle;margin-right:4px"></span>${esc(D.groups[g]||"Testgruppe")}`]=GL[g]});
+  Object.entries(D.trees).forEach(([g,t])=>{const R=[D.wolf.center,[t.A.lat,t.A.lon],[t.B.lat,t.B.lon],[t.C.lat,t.C.lon],[D.hebel.lat,D.hebel.lon],[t.E.lat,t.E.lon],[D.bg.lat,D.bg.lon]];L.polyline(R,{color:GCOL[g],weight:3,dashArray:"5 8",opacity:.75}).addTo(GL[g]).bindTooltip("Geplante Route "+esc(D.groups[g])+" (Luftlinie): Wolfgottesacker → 1 → 2 → 3 → Hebelplatz → ★ → Botanischer Garten")});
   const WL=L.layerGroup().addTo(tMap);ctl["⚪ Unterwegs-Bäume (Kataster)"]=WL;
   L.control.layers(null,ctl,{collapsed:false}).addTo(tMap);
   const lbl={A:"1",B:"2",C:"3",E:"★"};
